@@ -1,0 +1,7 @@
+role ABI
+	modelPermission: read
+
+	tablePermission 'RLS Centralizzata' = [emailAddress] = MID(USERPRINCIPALNAME(),FIND ("#", USERPRINCIPALNAME(), 1,0) + 1,LEN (USERPRINCIPALNAME())- FIND("#", USERPRINCIPALNAME(), 1,0))
+
+	annotation PBI_Id = 9f4ed835b30749d3bee729f3fbb3ec60
+

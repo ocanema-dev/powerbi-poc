@@ -1,0 +1,261 @@
+table CMNVW_ANAGRAFICABANCHESOCIETA
+	lineageTag: b76bbf82-95ba-4309-8d90-eafcef29447d
+
+	column ABI_BANCA
+		dataType: string
+		lineageTag: c1c2ded9-904e-4697-a685-24c6491610f5
+		summarizeBy: none
+		sourceColumn: ABI_BANCA
+
+		annotation SummarizationSetBy = Automatic
+
+	column CIN
+		dataType: string
+		lineageTag: b8fa7e00-d528-48bc-867b-99793a4abf90
+		summarizeBy: none
+		sourceColumn: CIN
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_INIZIO_VALIDITA
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: ecc628e1-5ce4-4d89-8e60-58fcbbf28ad4
+		summarizeBy: none
+		sourceColumn: DATA_INIZIO_VALIDITA
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DATA_FINE_VALIDITA
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: dc78801b-ed71-4d75-8946-776c27643783
+		summarizeBy: none
+		sourceColumn: DATA_FINE_VALIDITA
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column COD_GRUPPO
+		dataType: string
+		lineageTag: b22af97a-28d6-4990-b9e3-26ee69241185
+		summarizeBy: none
+		sourceColumn: COD_GRUPPO
+
+		annotation SummarizationSetBy = Automatic
+
+	column CAG_GRUPPO
+		dataType: string
+		lineageTag: c693ff2e-6fae-4542-8f5e-c219b85c1a35
+		summarizeBy: none
+		sourceColumn: CAG_GRUPPO
+
+		annotation SummarizationSetBy = Automatic
+
+	column TARGA_CASSA
+		dataType: string
+		lineageTag: 9226c415-61ec-4e14-9a5d-6e00c03d4808
+		summarizeBy: none
+		sourceColumn: TARGA_CASSA
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_OPERATIVA_FUSIONE
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 524b8d76-a553-469a-8363-5ddb852127bf
+		summarizeBy: none
+		sourceColumn: DATA_OPERATIVA_FUSIONE
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DATA_CONTABILE_FUSIONE
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 84f354b2-955f-480b-a01b-9e1239024fc2
+		summarizeBy: none
+		sourceColumn: DATA_CONTABILE_FUSIONE
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DATA_GIURIDICA_FUSIONE
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: a8b528b6-ca21-4eb3-9cee-77e60b4a89cf
+		summarizeBy: none
+		sourceColumn: DATA_GIURIDICA_FUSIONE
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ABI_INCORPORANTE
+		dataType: string
+		lineageTag: df73a777-bac5-45e6-b89a-b61ebf18c2e4
+		summarizeBy: none
+		sourceColumn: ABI_INCORPORANTE
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_MIGRAZIONE_SI
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8f893799-7548-4e81-a6c7-1de91dbad53e
+		summarizeBy: none
+		sourceColumn: DATA_MIGRAZIONE_SI
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column SISTEMA_INFORMATIVO
+		dataType: string
+		lineageTag: b82fc094-188e-4407-b461-9febc8c32e3b
+		summarizeBy: none
+		sourceColumn: SISTEMA_INFORMATIVO
+
+		annotation SummarizationSetBy = Automatic
+
+	column DESCRIZIONE
+		dataType: string
+		lineageTag: 84079abc-aed2-426c-bb89-bf3964c017ef
+		summarizeBy: none
+		sourceColumn: DESCRIZIONE
+
+		annotation SummarizationSetBy = Automatic
+
+	column DESCRIZIONE_RIDOTTA
+		dataType: string
+		lineageTag: 84f77f68-2119-47fd-b5a1-f0f9d3fa5b21
+		summarizeBy: none
+		sourceColumn: DESCRIZIONE_RIDOTTA
+
+		annotation SummarizationSetBy = Automatic
+
+	column PARTITA_IVA
+		dataType: string
+		lineageTag: 7094e999-6248-4dd0-8a0b-64b21160d999
+		summarizeBy: none
+		sourceColumn: PARTITA_IVA
+
+		annotation SummarizationSetBy = Automatic
+
+	column CODICE_FISCALE
+		dataType: string
+		lineageTag: 259508bf-15bd-4493-a96b-09bf9b66e5e5
+		summarizeBy: none
+		sourceColumn: CODICE_FISCALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column NUM_TELEFONO
+		dataType: string
+		lineageTag: 9db763cd-eafc-4601-9ed3-8d906afd09c8
+		summarizeBy: none
+		sourceColumn: NUM_TELEFONO
+
+		annotation SummarizationSetBy = Automatic
+
+	column NUM_FAX
+		dataType: string
+		lineageTag: 7a5f1572-8a79-494b-92fb-d72508920ea7
+		summarizeBy: none
+		sourceColumn: NUM_FAX
+
+		annotation SummarizationSetBy = Automatic
+
+	column EMAIL
+		dataType: string
+		lineageTag: a788f12d-c6e4-4d27-a4db-5e72654a6933
+		summarizeBy: none
+		sourceColumn: EMAIL
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_COSTITUZIONE
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: f3032b70-1efc-4cdc-ab06-d49295316f88
+		summarizeBy: none
+		sourceColumn: DATA_COSTITUZIONE
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column COD_LEI
+		dataType: string
+		lineageTag: e18b21af-ee9a-49cb-9a6e-67bf4cb985f0
+		summarizeBy: none
+		sourceColumn: COD_LEI
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_INSERIMENTO
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f7b0d23c-8b57-4695-bb3d-95ff6a076669
+		summarizeBy: none
+		sourceColumn: DATA_INSERIMENTO
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_AGGIORNAMENTO
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: acce7c05-9f3f-42c2-932b-238ee07a1282
+		summarizeBy: none
+		sourceColumn: DATA_AGGIORNAMENTO
+
+		annotation SummarizationSetBy = Automatic
+
+	column STATO_ABI
+		dataType: string
+		lineageTag: d2e6dad1-4f24-4881-8358-bbc7e25e65cc
+		summarizeBy: none
+		sourceColumn: STATO_ABI
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Flag ABI Presente CMNVW_ANAGRAFICABANCHESOCIETA' =
+			
+			VAR AbiCorrente = CMNVW_ANAGRAFICABANCHESOCIETA[ABI_BANCA]
+			RETURN
+			IF (
+			    CONTAINS (
+			        RAPPTBPRECAPITICLIENTELA,
+			        RAPPTBPRECAPITICLIENTELA[ABI_BANCA],
+			        AbiCorrente
+			    ),
+			    1,
+			    0
+			)
+		formatString: 0
+		lineageTag: 9331875a-7650-4b43-8950-bfbc5d96b644
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+	partition CMNVW_ANAGRAFICABANCHESOCIETA = m
+		mode: import
+		source =
+				let
+				    Origine = PowerPlatform.Dataflows(null),
+				    Workspaces = Origine{[Id="Workspaces"]}[Data],
+				    #"da1bdaf9-951a-4a64-bc31-bae281de58c5" = Workspaces{[workspaceId=ws_id]}[Data],
+				    #"cf1e57e2-bd93-4f99-8ffc-f5c1f450bd77" = #"da1bdaf9-951a-4a64-bc31-bae281de58c5"{[dataflowId=df_id_ana]}[Data],
+				    CMNVW_ANAGRAFICABANCHESOCIETA_ = #"cf1e57e2-bd93-4f99-8ffc-f5c1f450bd77"{[entity="CMNVW_ANAGRAFICABANCHESOCIETA",version=""]}[Data]
+				in
+				    CMNVW_ANAGRAFICABANCHESOCIETA_
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

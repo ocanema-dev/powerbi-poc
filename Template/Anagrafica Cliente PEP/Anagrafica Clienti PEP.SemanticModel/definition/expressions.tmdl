@@ -1,0 +1,34 @@
+expression ws_id = "26c29b74-40cd-4601-b596-3c54c1037ec2" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 1791316b-d9f7-4bf0-833a-4b48d225d0ca
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Text
+
+/// 311c7197-24e9-4bde-8c3e-b5f6690f516f
+expression df_id_rec = "efeff2e0-b325-4c07-b621-d862c329a251" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 33d4e4e6-c6c3-4485-92ae-117d304328b7
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Text
+
+expression df_id_ana = "0a8e89c4-6d78-4023-80a0-319da2cbec9f" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 5d76553d-a412-4b75-b239-d97787d89035
+
+	annotation PBI_ResultType = Text
+
+expression df_id_cal = "ef07f56a-1c43-4a7b-a052-4a51c872aae4" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 6b4720af-fc6f-49cc-a6ea-7e121fe55030
+
+	annotation PBI_ResultType = Text
+
+	annotation PBI_NavigationStepName = Navigazione
+
+expression df_id_rls = "48682555-1989-4332-82c6-5dadde468639" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 0d39ad74-6186-488b-a04f-1cfddccd2006
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Text
+

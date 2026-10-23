@@ -1,0 +1,42 @@
+table 'Data ultimo aggiornamento'
+	lineageTag: 345555df-4f40-4616-9557-f23800f951d8
+
+	column 'Data ultimo aggiornamento'
+		dataType: string
+		lineageTag: 932cfd36-ae8a-41a6-b267-21c6b1e78df9
+		summarizeBy: none
+		sourceColumn: Data ultimo aggiornamento
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Data ultimo aggiornamento' = m
+		mode: import
+		source = ```
+				let
+				    DataUTC = DateTimeZone.UtcNow(),
+				
+				    DataItalia = DateTimeZone.SwitchZone(DataUTC, 2),
+				
+				    DataUltimoAggiornamento_IT = 
+				        DateTimeZone.ToText(
+				            DataItalia,
+				            "dd/MM/yyyy HH:mm:ss",
+				            "it-IT"
+				        ),
+				
+				    Output = #table(
+				        type table [
+				            #"Data ultimo aggiornamento" = text
+				        ],
+				        {
+				            {DataUltimoAggiornamento_IT}
+				        }
+				    )
+				in
+				    Output
+				```
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+
