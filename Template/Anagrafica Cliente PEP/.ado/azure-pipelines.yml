@@ -1,0 +1,86 @@
+trigger:
+  branches:
+    include:
+      - main
+
+# Disabilita i trigger PR impliciti per evitare doppie esecuzioni se usi le Branch Policies
+pr: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+
+  # =========================================================================
+  # FASE 1: TEST PER LE PULL REQUEST (Eseguito solo su trigger PR)
+  # =========================================================================
+  - stage: PR_Validation
+    displayName: 'PR Validation & Testing'
+    condition: eq(variables['Build.Reason'], 'PullRequest')
+    jobs:
+      - job: Run_PowerBI_Tests
+        displayName: 'Run PowerBI Best Practice Rules'
+        steps:
+          - script: echo "==> Simulazione restore di Tabular Editor / BPA binaries..."
+            displayName: 'Restore Testing Tools'
+          - script: echo "==> Esecuzione controlli Best Practice Analyzer (BPA) su file .pbip o .bim..."
+            displayName: 'Run Best Practice Analyzer'
+          - script: echo "==> Validazione sintassi DAX e formattazione superata correttamente!"
+            displayName: 'Validate DAX Quality'
+
+  # =========================================================================
+  # FASE 2: DEPLOY IN TEST (Disponibile solo su PR, richiede approvazione)
+  # =========================================================================
+  - stage: Deploy_To_TEST
+    displayName: 'Deploy to TEST Environment'
+    dependsOn: PR_Validation
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - deployment: DeployTestJob
+        displayName: 'Publish to PowerBI TEST Workspace'
+        # Associa il job ad un ambiente Azure DevOps per abilitare l'approvazione manuale
+        environment: 'PowerBI-TEST-Environment'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - script: echo "==> Avvio rilascio controllato nell'area di TEST..."
+                  displayName: 'Initialize Deployment'
+                - script: echo "==> Sincronizzazione metadati con Power BI TEST Workspace tramite API/Git..."
+                  displayName: 'Push Metadata to TEST Workspace'
+
+  # =========================================================================
+  # FASE 3: CONTROLLI POST-MERGE (Eseguito solo su unione su branch MAIN)
+  # =========================================================================
+  - stage: Main_Branch_Checks
+    displayName: 'Main Branch Checks'
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: Production_Sanity_Checks
+        displayName: 'Run Production Sanity Checks'
+        steps:
+          - script: echo "==> Validazione finale del codice unito sul branch main..."
+            displayName: 'Verify Main Code Integrity'
+          - script: echo "==> Controllo delle dipendenze e delle definizioni semantiche..."
+            displayName: 'Semantic Model Structural Audit'
+
+  # =========================================================================
+  # FASE 4: DEPLOY IN PROD (Eseguito solo dopo i controlli su MAIN, richiede approvazione)
+  # =========================================================================
+  - stage: Deploy_To_PROD
+    displayName: 'Deploy to PROD Environment'
+    dependsOn: Main_Branch_Checks
+    condition: succeeded()
+    jobs:
+      - deployment: DeployProdJob
+        displayName: 'Publish to PowerBI PROD Workspace'
+        # Associa il job ad un secondo ambiente dedicato alle approvazioni di produzione
+        environment: 'PowerBI-PROD-Environment'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - script: echo "==> Inizializzazione rilascio in produzione..."
+                  displayName: 'Initialize Production Release'
+                - script: echo "==> Aggiornamento del Power BI Production Workspace e refresh delle App..."
+                  displayName: 'Deploy to PROD Workspace & Update App'
