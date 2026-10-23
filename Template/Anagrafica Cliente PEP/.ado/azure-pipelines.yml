@@ -4,7 +4,10 @@ trigger:
       - main
 
 # Disabilita i trigger PR impliciti per evitare doppie esecuzioni se usi le Branch Policies
-pr: none
+pr:
+  branches:
+    include:
+      - main
 
 pool:
   vmImage: 'ubuntu-latest'
