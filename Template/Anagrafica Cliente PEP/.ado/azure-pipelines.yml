@@ -10,7 +10,7 @@ pr:
       - main
 
 pool:
-  vmImage: 'ubuntu-latest'
+  name: "agent-pool-collaudo"
 
 stages:
 
