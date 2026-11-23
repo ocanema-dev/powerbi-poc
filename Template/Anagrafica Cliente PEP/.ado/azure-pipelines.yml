@@ -24,12 +24,17 @@ stages:
       - job: Run_PowerBI_Tests
         displayName: 'Run PowerBI Best Practice Rules'
         steps:
-          - script: echo "==> Simulazione restore di Tabular Editor / BPA binaries..."
-            displayName: 'Restore Testing Tools'
-          - script: echo "==> Esecuzione controlli Best Practice Analyzer (BPA) su file .pbip o .bim..."
-            displayName: 'Run Best Practice Analyzer'
-          - script: echo "==> Validazione sintassi DAX e formattazione superata correttamente!"
-            displayName: 'Validate DAX Quality'
+          - checkout: self
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.12'
+          - bash: |
+              set -euo pipefail
+              python -m pip install -r ".ado/deployment/requirements.txt"
+              python -m py_compile ".ado/deployment/deploy.py"
+              python ".ado/deployment/test_deploy.py"
+            workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+            displayName: 'Validate deployment tooling'
 
   # =========================================================================
   # FASE 2: DEPLOY IN TEST (Disponibile solo su PR, richiede approvazione)
@@ -47,25 +52,44 @@ stages:
           runOnce:
             deploy:
               steps:
-                - script: echo "==> Avvio rilascio controllato nell'area di TEST..."
-                  displayName: 'Initialize Deployment'
-                - script: echo "==> Sincronizzazione metadati con Power BI TEST Workspace tramite API/Git..."
-                  displayName: 'Push Metadata to TEST Workspace'
+                - checkout: self
+                - task: UsePythonVersion@0
+                  inputs:
+                    versionSpec: '3.12'
+                - bash: |
+                    set -euo pipefail
+                    python -m pip install -r ".ado/deployment/requirements.txt"
+                    python ".ado/deployment/deploy.py" DS-T
+                    python ".ado/deployment/deploy.py" RP-T
+                  workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+                  displayName: 'Deploy semantic model and report to TEST'
+                  env:
+                    TENANT_ID: $(TENANT_ID)
+                    CLIENT_ID: $(CLIENT_ID)
+                    CLIENT_SECRET: $(CLIENT_SECRET)
 
   # =========================================================================
   # FASE 3: CONTROLLI POST-MERGE (Eseguito solo su unione su branch MAIN)
   # =========================================================================
   - stage: Main_Branch_Checks
     displayName: 'Main Branch Checks'
+    dependsOn: []
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
     jobs:
       - job: Production_Sanity_Checks
         displayName: 'Run Production Sanity Checks'
         steps:
-          - script: echo "==> Validazione finale del codice unito sul branch main..."
-            displayName: 'Verify Main Code Integrity'
-          - script: echo "==> Controllo delle dipendenze e delle definizioni semantiche..."
-            displayName: 'Semantic Model Structural Audit'
+          - checkout: self
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.12'
+          - bash: |
+              set -euo pipefail
+              python -m pip install -r ".ado/deployment/requirements.txt"
+              python -m py_compile ".ado/deployment/deploy.py"
+              python ".ado/deployment/test_deploy.py"
+            workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+            displayName: 'Validate production deployment tooling'
 
   # =========================================================================
   # FASE 4: DEPLOY IN PROD (Eseguito solo dopo i controlli su MAIN, richiede approvazione)
@@ -83,7 +107,18 @@ stages:
           runOnce:
             deploy:
               steps:
-                - script: echo "==> Inizializzazione rilascio in produzione..."
-                  displayName: 'Initialize Production Release'
-                - script: echo "==> Aggiornamento del Power BI Production Workspace e refresh delle App..."
-                  displayName: 'Deploy to PROD Workspace & Update App'
+                - checkout: self
+                - task: UsePythonVersion@0
+                  inputs:
+                    versionSpec: '3.12'
+                - bash: |
+                    set -euo pipefail
+                    python -m pip install -r ".ado/deployment/requirements.txt"
+                    python ".ado/deployment/deploy.py" DS-P
+                    python ".ado/deployment/deploy.py" RP-P
+                  workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+                  displayName: 'Deploy semantic model and report to PROD'
+                  env:
+                    TENANT_ID: $(TENANT_ID)
+                    CLIENT_ID: $(CLIENT_ID)
+                    CLIENT_SECRET: $(CLIENT_SECRET)
