@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Anagrafica Clienti PEP"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "78457a14-9c61-4dce-8191-96b16c310427"
+  }
+}
