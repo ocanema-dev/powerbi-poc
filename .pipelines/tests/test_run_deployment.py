@@ -25,7 +25,7 @@ def test_semantic_model_is_staged_flat_so_it_lands_at_the_workspace_root(repo):
     repo.add_report("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "Anagrafica Clienti PEP")
     repo.write("Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.pbip", "{}")
     repo.commit()
-    gateway = FakeFabricGateway(workspaces={"DS-T TEMPLATE": "ds-t-template-id"})
+    gateway = _gateway_with_report_workspace()
 
     run_deployment("TEST", repo.root, gateway)
 
@@ -69,7 +69,7 @@ def test_deployment_leaves_the_checked_out_working_tree_untouched(repo):
     repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
     repo.add_report("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "Anagrafica Clienti PEP")
     repo.commit()
-    gateway = FakeFabricGateway(workspaces={"DS-T TEMPLATE": "ds-t-template-id"})
+    gateway = _gateway_with_report_workspace()
 
     run_deployment("TEST", repo.root, gateway)
 
@@ -117,6 +117,13 @@ def test_the_deployment_report_lists_each_deployed_semantic_model_and_its_worksp
             workspace="DS-T TEMPLATE",
         ),
     ]
+
+
+def _gateway_with_report_workspace() -> FakeFabricGateway:
+    return FakeFabricGateway(
+        workspaces={"DS-T TEMPLATE": "ds-t-template-id", "RP-T TEMPLATE": "rp-t-template-id"},
+        semantic_models={("ds-t-template-id", "Anagrafica Clienti PEP"): "model-id"},
+    )
 
 
 def _models(files: frozenset[str]) -> set[str]:
