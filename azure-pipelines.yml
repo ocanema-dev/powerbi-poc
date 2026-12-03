@@ -13,6 +13,7 @@ trigger:
     exclude:
       - '**/.agents/**'
       - '**/skills-lock.json'
+      - '**/*.md'
 
 pr: none
 
