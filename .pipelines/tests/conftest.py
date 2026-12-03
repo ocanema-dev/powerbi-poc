@@ -30,10 +30,11 @@ class RepoBuilder:
         self.write(f"{base}/definition.pbism", '{"version": "4.2", "settings": {}}')
         self.write(f"{base}/definition/model.tmdl", "model Model\n")
 
-    def add_report(self, area: str, project: str, name: str, model_name: str) -> None:
+    def add_report(self, area: str, project: str, name: str, model_name: str, model_path: str | None = None) -> None:
         base = f"{area}/{project}/{name}.Report"
         self.write(f"{base}/.platform", _platform("Report", name, ZERO_GUID))
-        pbir = {"version": "4.0", "datasetReference": {"byPath": {"path": f"../{model_name}.SemanticModel"}}}
+        by_path = model_path or f"../{model_name}.SemanticModel"
+        pbir = {"version": "4.0", "datasetReference": {"byPath": {"path": by_path}}}
         self.write(f"{base}/definition.pbir", json.dumps(pbir, indent=2))
 
     def commit(self, message: str = "commit") -> None:
