@@ -47,6 +47,12 @@ class RestFabricGateway:
                 time.sleep(self._lookup_delay_seconds)
         return None
 
+    def find_report_id(self, workspace_id: str, name: str) -> str | None:
+        for report in self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/reports"):
+            if report["displayName"] == name:
+                return str(report["id"])
+        return None
+
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
         from fabric_cicd import FabricWorkspace, publish_all_items
 

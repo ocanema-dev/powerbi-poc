@@ -44,18 +44,63 @@ class Workspace:
     id: str
 
 
-@dataclass(frozen=True)
+@dataclass
 class DeployedItem:
     area: str
     project: str
     name: str
     item_type: str
     workspace: str
+    id: str | None = None
+    refresh: str | None = None
+    """Refresh status of a semantic model ("Completed", "Failed", "TimedOut"); None if not refreshed."""
+
+
+@dataclass
+class ProjectOutcome:
+    area: str
+    project: str
+    data_workspace: str
+    report_workspace: str | None
+    items: list[DeployedItem] = field(default_factory=list)
+    """Items published by this run, even if a later step of the Project failed."""
+    error: str | None = None
+
+    @property
+    def succeeded(self) -> bool:
+        return self.error is None
 
 
 @dataclass
 class DeploymentReport:
-    deployed: list[DeployedItem] = field(default_factory=list)
+    projects: list[ProjectOutcome] = field(default_factory=list)
+
+    @property
+    def succeeded(self) -> bool:
+        return all(project.succeeded for project in self.projects)
+
+    @property
+    def deployed(self) -> list[DeployedItem]:
+        return [item for project in self.projects for item in project.items]
+
+    def to_table(self) -> str:
+        header = ("Project", "Item", "Type", "Workspace", "Id", "Refresh", "Result")
+        rows: list[tuple[str, ...]] = []
+        for project in self.projects:
+            name = f"{project.area}/{project.project}"
+            result = "OK" if project.succeeded else f"FAILED: {project.error}"
+            if not project.items:
+                rows.append((name, "-", "-", project.data_workspace, "-", "-", result))
+            for item in project.items:
+                rows.append(
+                    (name, item.name, item.item_type, item.workspace, item.id or "-", item.refresh or "-", result)
+                )
+        widths = [max(len(row[i]) for row in (header, *rows)) for i in range(len(header) - 1)]
+
+        def line(row: tuple[str, ...]) -> str:
+            return " | ".join([*(cell.ljust(width) for cell, width in zip(row, widths)), row[-1]])
+
+        return "\n".join([line(header), "-+-".join("-" * w for w in [*widths, 6]), *map(line, rows)])
 
 
 def run_deployment(
@@ -80,10 +125,11 @@ def run_deployment(
             resolved[name] = Workspace(name, workspace_id)
         return resolved[name]
 
-    def publish(project: Project, items: tuple[Path, ...], item_type: str, target: Workspace,
-                prepare: Callable[[Path, Path], None] | None = None, parameter_file: Path | None = None) -> None:
+    def publish(outcome: ProjectOutcome, items: tuple[Path, ...], item_type: str, target: Workspace,
+                prepare: Callable[[Path, Path], None] | None = None,
+                parameter_file: Path | None = None) -> list[DeployedItem]:
         if not items:
-            return
+            return []
         with _staging() as staged_dir:
             if parameter_file:
                 shutil.copy2(parameter_file, staged_dir / _PARAMETER_FILE)
@@ -92,12 +138,38 @@ def run_deployment(
                 if prepare:
                     prepare(item, staged_dir / item.name)
             gateway.publish(target.id, staged_dir, (item_type,), env)
-        summary.deployed.extend(
-            DeployedItem(project.area, project.name, item.name.removesuffix(f".{item_type}"), item_type, target.name)
-            for item in items
-        )
+        published = [
+            DeployedItem(outcome.area, outcome.project, _display_name(item), item_type, target.name) for item in items
+        ]
+        outcome.items.extend(published)
+        return published
 
-    # Validate everything up front so a misconfiguration fails before any environment is touched.
+    def check(project: Project) -> None:
+        if project.parameter_file and project.semantic_models:
+            _check_parameter_file(project.parameter_file, project.semantic_models, env)
+        workspace("DS", project.area)
+        if project.reports:
+            workspace("RP", project.area)
+
+    def deploy(project: Project, outcome: ProjectOutcome) -> None:
+        data_workspace = workspace("DS", project.area)
+        models = publish(
+            outcome, project.semantic_models, _SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file
+        )
+        for model in models:
+            _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
+        if project.reports:
+            report_workspace = workspace("RP", project.area)
+            reports = publish(
+                outcome,
+                project.reports,
+                _REPORT,
+                report_workspace,
+                lambda source, staged: _bind_to_semantic_model(source, staged, data_workspace, gateway),
+            )
+            for report in reports:
+                report.id = gateway.find_report_id(report_workspace.id, report.name)
+
     projects = _discover_projects(repo_root)
     if not deploy_all:
         changed = _changed_paths(repo_root)
@@ -107,28 +179,38 @@ def run_deployment(
             if (narrowed := _only_changed_items(project, _owned_by(project, projects, changed))).semantic_models
             or narrowed.reports
         ]
-    for project in projects:
-        if project.parameter_file and project.semantic_models:
-            _check_parameter_file(project.parameter_file, project.semantic_models, env)
-        workspace("DS", project.area)
-        if project.reports:
-            workspace("RP", project.area)
 
+    # Check every Project before publishing anything, so a misconfigured Project never half-deploys;
+    # a failing Project is reported and skipped while the others carry on.
+    ready: list[tuple[Project, ProjectOutcome]] = []
     for project in projects:
-        data_workspace = workspace("DS", project.area)
-        publish(project, project.semantic_models, _SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file)
-        for model in project.semantic_models:
-            _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
-        if project.reports:
-            publish(
-                project,
-                project.reports,
-                _REPORT,
-                workspace("RP", project.area),
-                lambda source, staged: _bind_to_semantic_model(source, staged, data_workspace, gateway),
-            )
+        outcome = ProjectOutcome(
+            project.area,
+            project.name,
+            data_workspace=f"DS-{env_code} {project.area.upper()}",
+            report_workspace=f"RP-{env_code} {project.area.upper()}" if project.reports else None,
+        )
+        summary.projects.append(outcome)
+        if _attempt(outcome, lambda: check(project)):
+            ready.append((project, outcome))
+
+    for project, outcome in ready:
+        _attempt(outcome, lambda: deploy(project, outcome))
 
     return summary
+
+
+def _attempt(outcome: ProjectOutcome, step: Callable[[], None]) -> bool:
+    try:
+        step()
+        return True
+    except Exception as error:  # isolate any failure to its Project, including unexpected service errors
+        outcome.error = str(error) or type(error).__name__
+        return False
+
+
+def _display_name(item: Path) -> str:
+    return str(json.loads((item / ".platform").read_text(encoding="utf-8"))["metadata"]["displayName"])
 
 
 def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspace, gateway: FabricGateway) -> None:
@@ -147,11 +229,11 @@ def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspac
     pbir_path.write_text(json.dumps(pbir, indent=2), encoding="utf-8")
 
 
-def _refresh(model: Path, data_workspace: Workspace, gateway: FabricGateway, timeout_seconds: int) -> None:
-    name = _model_display_name(model)
-    model_id = _require_model_id(gateway, data_workspace, name, "after publishing")
-    result = gateway.refresh_semantic_model(data_workspace.id, model_id, timeout_seconds)
-    where = f"Refresh of semantic model '{name}' in workspace '{data_workspace.name}'"
+def _refresh(model: DeployedItem, data_workspace: Workspace, gateway: FabricGateway, timeout_seconds: int) -> None:
+    model.id = _require_model_id(gateway, data_workspace, model.name, "after publishing")
+    result = gateway.refresh_semantic_model(data_workspace.id, model.id, timeout_seconds)
+    model.refresh = result.status
+    where = f"Refresh of semantic model '{model.name}' in workspace '{data_workspace.name}'"
     if result.status == "Failed":
         raise RuntimeError(f"{where} failed: {result.error or 'no error details returned'}")
     if result.status == "TimedOut":
@@ -170,10 +252,6 @@ def _duration(seconds: int) -> str:
     return f"{minutes} minutes" if not rest else f"{seconds} seconds"
 
 
-def _model_display_name(model: Path) -> str:
-    return str(json.loads((model / ".platform").read_text(encoding="utf-8"))["metadata"]["displayName"])
-
-
 def _referenced_model_name(report: Path) -> str:
     """Display name of the semantic model the committed report points to through its local byPath reference."""
     pbir = json.loads((report / "definition.pbir").read_text(encoding="utf-8"))
@@ -186,7 +264,7 @@ def _referenced_model_name(report: Path) -> str:
     model = (report / by_path).resolve()
     if not (model / ".platform").is_file():
         raise ValueError(f"Report '{report.name}' byPath '{by_path}' does not point to a semantic model in the repository")
-    return _model_display_name(model)
+    return _display_name(model)
 
 
 def _check_parameter_file(parameter_file: Path, semantic_models: tuple[Path, ...], env: str) -> None:
@@ -194,7 +272,7 @@ def _check_parameter_file(parameter_file: Path, semantic_models: tuple[Path, ...
     _reject_unfilled_placeholders(parameters, parameter_file, env)
     if "semantic_model_binding" in parameters:
         for model in semantic_models:
-            _require_binding(parameters["semantic_model_binding"] or {}, _model_display_name(model), env)
+            _require_binding(parameters["semantic_model_binding"] or {}, _display_name(model), env)
 
 
 def _require_binding(binding: dict[str, Any], model_name: str, env: str) -> None:

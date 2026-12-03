@@ -3,7 +3,7 @@ import json
 import pytest
 
 from deploy import run_deployment
-from fakes import FakeFabricGateway, template_gateway
+from fakes import FakeFabricGateway, assert_failed, template_gateway
 
 MODEL_ID = "99999999-8888-7777-6666-555555555555"
 
@@ -46,8 +46,9 @@ def test_a_missing_or_inaccessible_target_workspace_fails_clearly_before_anythin
     repo.commit()
     gateway = FakeFabricGateway(workspaces={"DS-T TEMPLATE": "ds-t-template-id"})
 
-    with pytest.raises(LookupError, match="Workspace 'DS-P TEMPLATE' was not found or is not accessible"):
-        run_deployment("PROD", repo.root, gateway)
+    summary = run_deployment("PROD", repo.root, gateway)
+
+    assert_failed(summary, "Workspace 'DS-P TEMPLATE' was not found or is not accessible")
 
     assert gateway.publishes == []
 
@@ -77,7 +78,7 @@ def test_a_project_without_a_parameter_file_is_published_without_one(repo):
     assert "parameter.yml" not in gateway.publishes[0].staged
 
 
-def test_every_target_workspace_is_checked_before_anything_is_published(repo):
+def test_a_project_whose_workspace_is_missing_publishes_nothing_while_other_projects_deploy(repo):
     repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
     repo.add_report("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "Anagrafica Clienti PEP")
     repo.add_semantic_model("Zeta", "Progetto", "Modello")
@@ -86,10 +87,12 @@ def test_every_target_workspace_is_checked_before_anything_is_published(repo):
     gateway = template_gateway()
     gateway.workspaces["DS-T ZETA"] = "ds-t-zeta-id"
 
-    with pytest.raises(LookupError, match="Workspace 'RP-T ZETA' was not found"):
-        run_deployment("TEST", repo.root, gateway)
+    summary = run_deployment("TEST", repo.root, gateway)
 
-    assert gateway.publishes == []
+    zeta = assert_failed(summary, "Workspace 'RP-T ZETA' was not found")
+    assert zeta.items == []
+    assert "ds-t-zeta-id" not in {call.workspace_id for call in gateway.publishes}
+    assert {call.workspace_id for call in gateway.publishes} == {"ds-t-template-id", "rp-t-template-id"}
 
 
 PLACEHOLDER_PARAMETERS = """find_replace:
@@ -107,8 +110,9 @@ def test_unfilled_placeholders_for_the_target_environment_fail_before_anything_i
     repo.commit()
     gateway = FakeFabricGateway(workspaces={"DS-P TEMPLATE": "ds-p-template-id"})
 
-    with pytest.raises(ValueError, match=r"parameter.yml.*PROD.*<PROD dataflow workspace id>"):
-        run_deployment("PROD", repo.root, gateway)
+    summary = run_deployment("PROD", repo.root, gateway)
+
+    assert_failed(summary, r"parameter.yml.*PROD.*<PROD dataflow workspace id>")
 
     assert gateway.publishes == []
 
@@ -139,8 +143,9 @@ def test_an_all_zero_connection_id_for_the_target_environment_counts_as_an_unfil
     repo.commit()
     gateway = template_gateway()
 
-    with pytest.raises(ValueError, match="unfilled TEST placeholder values: 00000000-0000-0000-0000-000000000000"):
-        run_deployment("TEST", repo.root, gateway)
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    assert_failed(summary, "unfilled TEST placeholder values: 00000000-0000-0000-0000-000000000000")
 
     assert gateway.publishes == []
 
@@ -168,8 +173,9 @@ def test_a_semantic_model_not_bound_for_the_target_environment_fails_before_anyt
     repo.commit()
     gateway = template_gateway()
 
-    with pytest.raises(ValueError, match="'Anagrafica Clienti PEP' has no TEST connection in semantic_model_binding"):
-        run_deployment("TEST", repo.root, gateway)
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    assert_failed(summary, "'Anagrafica Clienti PEP' has no TEST connection in semantic_model_binding")
 
     assert gateway.publishes == []
 
