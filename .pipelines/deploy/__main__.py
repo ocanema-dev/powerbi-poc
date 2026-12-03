@@ -21,7 +21,9 @@ def main(argv: list[str] | None = None) -> int:
         client_id=os.environ["AZURE_CLIENT_ID"],
         client_secret=os.environ["AZURE_CLIENT_SECRET"],
     )
-    run_deployment(args.env, args.repo_root.resolve(), RestFabricGateway(credential))
+    report = run_deployment(args.env, args.repo_root.resolve(), RestFabricGateway(credential))
+    for item in report.deployed:
+        print(f"Deployed {item.item_type} '{item.name}' ({item.area}/{item.project}) -> {item.workspace}")
     return 0
 
 
