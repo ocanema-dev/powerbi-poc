@@ -89,7 +89,9 @@ Deploys the Power BI projects in this repository to the Power BI Service with
 6. Create a second Azure DevOps pipeline from `.pipelines/pr-validation.yml` (same GitHub service connection,
    preferably the Azure Pipelines GitHub App so it reports status checks). It needs no variable group. Open a PR once
    so GitHub learns the check name, then in GitHub → Settings → Branches add a protection rule for `test` and for
-   `main` with *Require status checks to pass before merging* and select that check (named after the ADO pipeline).
+   `main` with *Require status checks to pass before merging* and select that check. Its name comes from the ADO
+   pipeline and, with the GitHub App, may include the job, e.g. `<pipeline name> (Validate PBIP projects)`;
+   pick the one that appears on the PR.
 7. Fill in the `TEST` / `PROD` values of each Project's `parameter.yml`.
 
 ## Local development

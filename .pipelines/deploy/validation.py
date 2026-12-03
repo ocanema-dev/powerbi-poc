@@ -7,15 +7,14 @@ from pathlib import Path
 
 import yaml
 
-from deploy.orchestrator import (
-    _PARAMETER_FILE,
-    ENVIRONMENTS,
+from deploy.orchestrator import ENVIRONMENTS
+from deploy.projects import (
+    PARAMETER_FILE,
     Project,
-    _discover_projects,
-    _display_name,
-    _referenced_model_name,
-    _require_binding,
-    _staging,
+    binding_problems,
+    discover_projects,
+    referenced_model_name,
+    staging,
 )
 
 
@@ -44,14 +43,14 @@ def validate_repository(repo_root: Path) -> ValidationReport:
     """
     report = ValidationReport()
     try:
-        projects = _discover_projects(repo_root)
+        projects = discover_projects(repo_root)
     except ValueError as error:
         report.problems.append(Problem(".", str(error)))
         return report
     for project in projects:
         for item in project.reports:
             try:
-                _referenced_model_name(item)
+                referenced_model_name(item)
             except ValueError as error:
                 report.problems.append(Problem(_relative(item / "definition.pbir", repo_root), str(error)))
         if project.parameter_file:
@@ -61,34 +60,27 @@ def validate_repository(repo_root: Path) -> ValidationReport:
 
 def _parameter_problems(project: Project, parameter_file: Path, repo_root: Path) -> list[Problem]:
     path = _relative(parameter_file, repo_root)
+    messages: list[str] = []
     for env in ENVIRONMENTS:
         errors = _fabric_cicd_errors(project, parameter_file, env)
-        if errors is not None:
-            return [Problem(path, f"fabric-cicd parameter validation failed for {env}: {errors}")]
-
-    binding = (yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}).get("semantic_model_binding")
-    if binding is None:
-        return []
-    problems = []
-    for model in project.semantic_models:
+        messages += [f"fabric-cicd parameter validation failed for {env}: {error}" for error in errors]
+    if not messages:  # only a file fabric-cicd accepts is safe to inspect further
+        parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}
         for env in ENVIRONMENTS:
-            try:
-                _require_binding(binding or {}, _display_name(model), env)
-            except ValueError as error:
-                problems.append(Problem(path, str(error)))
-    return problems
+            messages += binding_problems(parameters, project.semantic_models, env)
+    return [Problem(path, message) for message in dict.fromkeys(messages)]
 
 
-def _fabric_cicd_errors(project: Project, parameter_file: Path, env: str) -> str | None:
-    """Run fabric-cicd's offline validation on a staged copy, as the deployment would; None when valid."""
+def _fabric_cicd_errors(project: Project, parameter_file: Path, env: str) -> list[str]:
+    """Run fabric-cicd's offline validation on a staged copy, as the deployment would; empty when valid."""
     from fabric_cicd._parameter._utils import validate_parameter_file
 
-    with _staging() as staged_dir, _captured_errors("fabric_cicd") as errors:
-        shutil.copy2(parameter_file, staged_dir / _PARAMETER_FILE)
+    with staging() as staged_dir, _captured_errors("fabric_cicd") as errors:
+        shutil.copy2(parameter_file, staged_dir / PARAMETER_FILE)
         for model in project.semantic_models:
             shutil.copytree(model, staged_dir / model.name)
         valid = validate_parameter_file(str(staged_dir), ["SemanticModel"], env)
-    return None if valid else ("; ".join(errors) or "see the log above")
+    return [] if valid else (errors or ["see the log above"])
 
 
 @contextmanager
