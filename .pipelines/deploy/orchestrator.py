@@ -1,17 +1,23 @@
 import json
+import re
 import shutil
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 from deploy.gateway import FabricGateway
 
 _ENV_CODES = {"TEST": "T", "PROD": "P"}
+ENVIRONMENTS = tuple(_ENV_CODES)
 _SEMANTIC_MODEL = "SemanticModel"
 _REPORT = "Report"
 _PARAMETER_FILE = "parameter.yml"
+_PLACEHOLDER = re.compile(r"<[^<>]+>")
 
 
 @dataclass(frozen=True)
@@ -74,7 +80,16 @@ def run_deployment(env: str, repo_root: Path, gateway: FabricGateway) -> Deploym
             for item in items
         )
 
-    for project in _discover_projects(repo_root):
+    # Validate everything up front so a misconfiguration fails before any environment is touched.
+    projects = _discover_projects(repo_root)
+    for project in projects:
+        if project.parameter_file:
+            _reject_unfilled_placeholders(project.parameter_file, env)
+        workspace("DS", project.area)
+        if project.reports:
+            workspace("RP", project.area)
+
+    for project in projects:
         data_workspace = workspace("DS", project.area)
         publish(project, project.semantic_models, _SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file)
         if project.reports:
@@ -123,6 +138,25 @@ def _referenced_model_name(report: Path) -> str:
     if not platform.is_file():
         raise ValueError(f"Report '{report.name}' byPath '{by_path}' does not point to a semantic model in the repository")
     return str(json.loads(platform.read_text(encoding="utf-8"))["metadata"]["displayName"])
+
+
+def _reject_unfilled_placeholders(parameter_file: Path, env: str) -> None:
+    """Fail on '<...>' placeholder values left for this environment, which would otherwise be deployed verbatim."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in (env, "_ALL_") and isinstance(value, str) and _PLACEHOLDER.fullmatch(value.strip()):
+                    found.append(value)
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(yaml.safe_load(parameter_file.read_text(encoding="utf-8")))
+    if found:
+        raise ValueError(f"'{parameter_file}' has unfilled {env} placeholder values: {', '.join(found)}")
 
 
 def _parameter_file(project_dir: Path) -> Path | None:

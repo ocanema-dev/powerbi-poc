@@ -8,7 +8,7 @@ Deploys the Power BI projects in this repository to the Power BI Service with
 - **Environment**: branch `test` deploys to `TEST`, branch `main` deploys to `PROD`.
 - **Area**: top-level folder (e.g. `Template`). Its semantic models are deployed to `DS-<E> <AREA>` and its reports
   to `RP-<E> <AREA>`, where `<E>` is `T` (TEST) or `P` (PROD) and `<AREA>` is the folder name in upper case.
-  A missing or inaccessible workspace fails the run before anything is published.
+  All target workspaces are checked first: a missing or inaccessible one fails the run before anything is published.
 - **Project**: folder under an Area (`<Area>/<Project>/`) containing `*.SemanticModel` and/or `*.Report` items.
   Hidden folders (starting with `.`) are ignored; an item outside `<Area>/<Project>/` fails the run.
 - **Report binding**: in git, reports keep `byPath` to their local semantic model so Power BI Desktop keeps working.
@@ -17,7 +17,9 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   fails the run.
 - **Environment values**: a Project may have a fabric-cicd `parameter.yml` next to its `.pbip`, with `TEST` / `PROD`
   values (e.g. the Gen1 dataflow GUIDs in the model's M parameters). It is copied to the root of the semantic model
-  staging directory, so fabric-cicd applies it there; the committed model keeps its DEV values for Power BI Desktop.
+  staging directory, so fabric-cicd applies it to every semantic model of the Project; the committed model keeps its
+  DEV values for Power BI Desktop. A `<...>` placeholder left as the value for the target environment fails the run
+  before anything is published.
 - Items are staged flat in a temporary directory, so they land at the workspace root.
   The checked-out repository is never modified: the pipeline fails if `git status` is not clean after deploying.
 

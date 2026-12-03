@@ -75,3 +75,50 @@ def test_a_project_without_a_parameter_file_is_published_without_one(repo):
     run_deployment("TEST", repo.root, gateway)
 
     assert "parameter.yml" not in gateway.publishes[0].staged
+
+
+def test_every_target_workspace_is_checked_before_anything_is_published(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.add_report("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "Anagrafica Clienti PEP")
+    repo.add_semantic_model("Zeta", "Progetto", "Modello")
+    repo.add_report("Zeta", "Progetto", "Report", "Modello")
+    repo.commit()
+    gateway = template_gateway()
+    gateway.workspaces["DS-T ZETA"] = "ds-t-zeta-id"
+
+    with pytest.raises(LookupError, match="Workspace 'RP-T ZETA' was not found"):
+        run_deployment("TEST", repo.root, gateway)
+
+    assert gateway.publishes == []
+
+
+PLACEHOLDER_PARAMETERS = """find_replace:
+  - find_value: 'expression ws_id = "([0-9a-f-]{36})"'
+    replace_value:
+      TEST: "11111111-1111-1111-1111-111111111111"
+      PROD: "<PROD dataflow workspace id>"
+    is_regex: "true"
+"""
+
+
+def test_unfilled_placeholders_for_the_target_environment_fail_before_anything_is_published(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.write("Template/Anagrafica Cliente PEP/parameter.yml", PLACEHOLDER_PARAMETERS)
+    repo.commit()
+    gateway = FakeFabricGateway(workspaces={"DS-P TEMPLATE": "ds-p-template-id"})
+
+    with pytest.raises(ValueError, match=r"parameter.yml.*PROD.*<PROD dataflow workspace id>"):
+        run_deployment("PROD", repo.root, gateway)
+
+    assert gateway.publishes == []
+
+
+def test_placeholders_of_other_environments_do_not_block_the_deployment(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.write("Template/Anagrafica Cliente PEP/parameter.yml", PLACEHOLDER_PARAMETERS)
+    repo.commit()
+    gateway = template_gateway()
+
+    run_deployment("TEST", repo.root, gateway)
+
+    assert len(gateway.publishes) == 1
