@@ -7,13 +7,17 @@ parameters:
   - name: refreshTimeoutMinutes
     type: number
     default: 60
+  # Must exceed refreshTimeoutMinutes x the number of semantic models refreshed in one run, plus ~15 min of setup.
+  # Microsoft-hosted agents cap jobs at 60 min on the free tier of private projects, 360 min otherwise.
+  - name: jobTimeoutMinutes
+    type: number
+    default: 180
 
 jobs:
   - deployment: deploy
     displayName: Deploy PBIP projects (${{ parameters.env }})
     environment: ${{ parameters.adoEnvironment }}
-    # Must exceed the semantic model refresh wait (refreshTimeoutMinutes per refreshed model) plus setup time.
-    timeoutInMinutes: 180
+    timeoutInMinutes: ${{ parameters.jobTimeoutMinutes }}
     strategy:
       runOnce:
         deploy:

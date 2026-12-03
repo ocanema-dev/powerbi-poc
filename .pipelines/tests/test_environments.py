@@ -143,3 +143,56 @@ def test_an_all_zero_connection_id_for_the_target_environment_counts_as_an_unfil
         run_deployment("TEST", repo.root, gateway)
 
     assert gateway.publishes == []
+
+
+def _binding(models_block: str) -> str:
+    return "semantic_model_binding:\n" + models_block
+
+
+@pytest.mark.parametrize(
+    "binding",
+    [
+        pytest.param(
+            '  models:\n    - semantic_model_name: "Altro"\n      connection_id:\n        TEST: "22222222-2222-2222-2222-222222222222"\n',
+            id="model-not-listed",
+        ),
+        pytest.param(
+            '  models:\n    - semantic_model_name: "Anagrafica Clienti PEP"\n      connection_id:\n        PROD: "22222222-2222-2222-2222-222222222222"\n',
+            id="no-value-for-target-environment",
+        ),
+    ],
+)
+def test_a_semantic_model_not_bound_for_the_target_environment_fails_before_anything_is_published(repo, binding):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.write("Template/Anagrafica Cliente PEP/parameter.yml", _binding(binding))
+    repo.commit()
+    gateway = template_gateway()
+
+    with pytest.raises(ValueError, match="'Anagrafica Clienti PEP' has no TEST connection in semantic_model_binding"):
+        run_deployment("TEST", repo.root, gateway)
+
+    assert gateway.publishes == []
+
+
+@pytest.mark.parametrize(
+    "binding",
+    [
+        pytest.param(
+            '  models:\n    - semantic_model_name: ["Altro", "Anagrafica Clienti PEP"]\n      connection_id:\n        _ALL_: "22222222-2222-2222-2222-222222222222"\n',
+            id="listed-for-all-environments",
+        ),
+        pytest.param(
+            '  default:\n    connection_id:\n      TEST: "22222222-2222-2222-2222-222222222222"\n',
+            id="default-connection",
+        ),
+    ],
+)
+def test_a_semantic_model_bound_for_the_target_environment_is_deployed(repo, binding):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.write("Template/Anagrafica Cliente PEP/parameter.yml", _binding(binding))
+    repo.commit()
+    gateway = template_gateway()
+
+    run_deployment("TEST", repo.root, gateway)
+
+    assert len(gateway.publishes) == 1
