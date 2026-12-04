@@ -7,7 +7,11 @@ class PublishCall:
     workspace_id: str
     item_types: tuple[str, ...]
     environment: str
-    staged_files: frozenset[str]
+    staged: dict[str, str]
+
+    @property
+    def staged_files(self) -> frozenset[str]:
+        return frozenset(self.staged)
 
 
 @dataclass
@@ -23,5 +27,9 @@ class FakeFabricGateway:
         return self.workspaces[name]
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
-        files = frozenset(p.relative_to(staged_dir).as_posix() for p in staged_dir.rglob("*") if p.is_file())
-        self.publishes.append(PublishCall(workspace_id, item_types, environment, files))
+        staged = {
+            p.relative_to(staged_dir).as_posix(): p.read_text(errors="replace")
+            for p in staged_dir.rglob("*")
+            if p.is_file()
+        }
+        self.publishes.append(PublishCall(workspace_id, item_types, environment, staged))

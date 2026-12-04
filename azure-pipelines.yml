@@ -5,7 +5,6 @@ trigger:
   paths:
     exclude:
       - '**/.agents/**'
-      - '**/*.md'
       - '**/skills-lock.json'
 
 pr: none
@@ -32,6 +31,10 @@ jobs:
 
       - script: python -m pip install -r requirements-dev.txt
         displayName: Install dependencies
+        workingDirectory: .pipelines
+
+      - script: python -m mypy
+        displayName: Typecheck deployment scripts
         workingDirectory: .pipelines
 
       - script: python -m pytest -q
