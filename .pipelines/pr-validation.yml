@@ -1,0 +1,40 @@
+# PR validation: runs on pull requests to test and main. Deploys nothing and needs no credentials.
+# Make it a required status check on GitHub (see .pipelines/README.md).
+trigger: none
+
+pr:
+  branches:
+    include:
+      - test
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+jobs:
+  - job: validate
+    displayName: Validate PBIP projects
+    steps:
+      - checkout: self
+        fetchDepth: 1
+        persistCredentials: false
+
+      - task: UsePythonVersion@0
+        inputs:
+          versionSpec: '3.12'
+
+      - script: python -m pip install -r requirements-dev.txt
+        displayName: Install dependencies
+        workingDirectory: .pipelines
+
+      - script: python -m mypy
+        displayName: Typecheck deployment scripts
+        workingDirectory: .pipelines
+
+      - script: python -m pytest -q
+        displayName: Test deployment scripts
+        workingDirectory: .pipelines
+
+      - script: python -m deploy.validation --repo-root "$(Build.SourcesDirectory)"
+        displayName: Validate reports (byPath) and parameter files
+        workingDirectory: .pipelines
