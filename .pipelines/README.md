@@ -56,6 +56,17 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   the whole repository (an item outside `<Area>/<Project>/`, a shallow clone) still fail the run up front.
   A malformed or incomplete `parameter.yml` therefore only skips its own Project; the PR validation pipeline is the
   place that rejects it before it reaches `test` / `main`. Full error texts are listed below the table.
+- **PR validation** (`.pipelines/pr-validation.yml`): on every pull request to `test` or `main` it typechecks and
+  tests these scripts, then runs `python -m deploy.validation`, which checks every Project without deploying or
+  contacting the service, and without credentials:
+  - every report references its semantic model with a local `byPath` that points to a model in the repository
+    (catches a report rebound to the service in Power BI Desktop and committed by mistake);
+  - every `parameter.yml` passes fabric-cicd's parameter validation for `TEST` and `PROD`, and binds every semantic
+    model of its Project for each environment when it uses `semantic_model_binding`;
+  - every item sits in `<Area>/<Project>/`.
+
+  Unfilled placeholders are allowed here; the deployment refuses them for the environment being deployed.
+  Each problem names the offending file and is raised as an error annotation on the run.
 - Items are staged flat in a temporary directory, so they land at the workspace root.
   The checked-out repository is never modified: the pipeline fails if `git status` is not clean after deploying.
 
@@ -75,7 +86,11 @@ Deploys the Power BI projects in this repository to the Power BI Service with
    Share the connection with the service principal (role *User*) and put its id in `semantic_model_binding`.
    Give the service principal access to the workspaces hosting the dataflows.
 5. Protect `main` on GitHub so PROD changes only arrive through a PR from `test`.
-6. Fill in the `TEST` / `PROD` values of each Project's `parameter.yml`.
+6. Create a second Azure DevOps pipeline from `.pipelines/pr-validation.yml` (same GitHub service connection,
+   preferably the Azure Pipelines GitHub App so it reports status checks). It needs no variable group. Open a PR once
+   so GitHub learns the check name, then in GitHub → Settings → Branches add a protection rule for `test` and for
+   `main` with *Require status checks to pass before merging* and select that check (named after the ADO pipeline).
+7. Fill in the `TEST` / `PROD` values of each Project's `parameter.yml`.
 
 ## Local development
 
