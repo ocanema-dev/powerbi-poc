@@ -34,7 +34,18 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   staging directory, so fabric-cicd applies it to every semantic model of the Project; the committed model keeps its
   DEV values for Power BI Desktop. A placeholder left as the value for the target environment (`<...>`, or the
   all-zero GUID where fabric-cicd requires a GUID, e.g. connection ids) fails the run before anything is published.
-- **Binding and refresh**: after a Project's semantic models are published, fabric-cicd binds each one to the cloud
+- **Project settings**: a Project may have a `deployment.yml` next to its `.pbip`, read only by the pipeline
+  (fabric-cicd rejects unknown keys in `parameter.yml`). Today it has one setting:
+  ```yaml
+  bind_and_refresh: false   # default true
+  ```
+  With `false`, the Project's semantic models are published with `parameter.yml` minus its `semantic_model_binding`
+  section, are not bound to a connection and are not refreshed (the summary shows refresh `Disabled`); connection
+  ids may stay placeholders and models need no binding entry. Reports are still published and bound to their model.
+  Configure the connection and refresh in the service by hand. A change to `deployment.yml` redeploys the Project's
+  semantic models; an invalid file fails its Project (and the PR validation).
+- **Binding and refresh** (unless disabled in `deployment.yml`): after a Project's semantic models are published,
+  fabric-cicd binds each one to the cloud
   connection set in `semantic_model_binding` of its `parameter.yml` (strict mode: a binding failure fails the run).
   Each published model is then refreshed through the Power BI REST API and the pipeline waits for it
   (`--refresh-timeout-minutes`, default 60; template parameter `refreshTimeoutMinutes`). A failed or timed-out refresh
@@ -62,7 +73,9 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   - every report references its semantic model with a local `byPath` that points to a model in the repository
     (catches a report rebound to the service in Power BI Desktop and committed by mistake);
   - every `parameter.yml` passes fabric-cicd's parameter validation for `TEST` and `PROD`, and binds every semantic
-    model of its Project for each environment when it uses `semantic_model_binding`;
+    model of its Project for each environment when it uses `semantic_model_binding` (unless the Project's
+    `deployment.yml` disables binding and refresh);
+  - every `deployment.yml` is valid;
   - every item sits in `<Area>/<Project>/`.
 
   Unfilled placeholders are allowed here; the deployment refuses them for the environment being deployed.

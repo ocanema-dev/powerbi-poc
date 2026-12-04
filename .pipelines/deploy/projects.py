@@ -8,9 +8,20 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import yaml
+
 SEMANTIC_MODEL = "SemanticModel"
 REPORT = "Report"
 PARAMETER_FILE = "parameter.yml"
+SETTINGS_FILE = "deployment.yml"
+"""Optional per-Project deployment settings, read by the pipeline only (fabric-cicd rejects unknown keys in
+parameter.yml, so they cannot live there)."""
+
+
+@dataclass(frozen=True)
+class ProjectSettings:
+    bind_and_refresh: bool = True
+    """Bind semantic models to their semantic_model_binding connection and refresh them after publishing."""
 
 
 @dataclass(frozen=True)
@@ -20,6 +31,7 @@ class Project:
     semantic_models: tuple[Path, ...]
     reports: tuple[Path, ...]
     parameter_file: Path | None
+    settings_file: Path | None = None
 
     @property
     def relative_dir(self) -> PurePosixPath:
@@ -88,9 +100,34 @@ def _is_bound(binding: dict[str, Any] | list[Any], model_name: str, env: str) ->
     return has_env((binding.get("default") or {}).get("connection_id"))
 
 
-def find_parameter_file(project_dir: Path) -> Path | None:
-    candidate = project_dir / PARAMETER_FILE
+def _project_file(project_dir: Path, name: str) -> Path | None:
+    candidate = project_dir / name
     return candidate if candidate.is_file() else None
+
+
+def load_settings(project: Project) -> ProjectSettings:
+    """The Project's deployment settings; defaults when it has no settings file. Raises ValueError if invalid."""
+    if project.settings_file is None:
+        return ProjectSettings()
+    try:
+        raw = yaml.safe_load(project.settings_file.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as error:
+        raise ValueError(f"'{SETTINGS_FILE}' of '{project.name}' cannot be read: {error}")
+    raw = {} if raw is None else raw
+    if not isinstance(raw, dict):
+        raise ValueError(f"'{SETTINGS_FILE}' of '{project.name}' must be a mapping of settings")
+    errors = [f"unknown setting '{key}'" for key in raw if key != "bind_and_refresh"]
+    bind_and_refresh = raw.get("bind_and_refresh", True)
+    if not isinstance(bind_and_refresh, bool):
+        errors.insert(0, f"bind_and_refresh must be true or false, not {bind_and_refresh!r}")
+    if errors:
+        raise ValueError(f"'{SETTINGS_FILE}' of '{project.name}' is invalid: {'; '.join(errors)}")
+    return ProjectSettings(bind_and_refresh=bind_and_refresh)
+
+
+def without_binding(parameters: dict[str, Any]) -> dict[str, Any]:
+    """Parameters as deployed when binding is disabled: semantic_model_binding removed."""
+    return {key: value for key, value in parameters.items() if key != "semantic_model_binding"}
 
 
 def has_hidden_folder(folders: tuple[str, ...]) -> bool:
@@ -118,7 +155,9 @@ def discover_projects(repo_root: Path) -> list[Project]:
             name="/".join(parts[1:]),
             semantic_models=tuple(i for i in items if i.suffix == f".{SEMANTIC_MODEL}"),
             reports=tuple(i for i in items if i.suffix == f".{REPORT}"),
-            parameter_file=find_parameter_file(repo_root.joinpath(*parts)),
+            parameter_file=_project_file(repo_root.joinpath(*parts), PARAMETER_FILE),
+            settings_file=_project_file(repo_root.joinpath(*parts), SETTINGS_FILE),
         )
         for parts, items in sorted(items_by_project.items())
     ]
+
