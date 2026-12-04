@@ -11,6 +11,12 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   All target workspaces are checked first: a missing or inaccessible one fails the run before anything is published.
 - **Project**: folder under an Area (`<Area>/<Project>/`) containing `*.SemanticModel` and/or `*.Report` items.
   Hidden folders (starting with `.`) are ignored; an item outside `<Area>/<Project>/` fails the run.
+- **What gets deployed**: only what the last commit changed (`HEAD^1..HEAD`, so a PR merge deploys everything it
+  brought in). A change inside an item folder deploys that item; a change to a Project's `parameter.yml` deploys its
+  semantic models; any other file of a Project deploys the whole Project. Changes outside Projects (docs, pipeline code,
+  hidden folders such as `.agents`) deploy nothing. A report-only change publishes just the report, bound to the
+  model already in the data workspace, without refreshing it. Run the pipeline manually with **deployAll** to deploy
+  every Project, e.g. after a force-push, a push of several commits at once, or to recover from drift.
 - **Report binding**: in git, reports keep `byPath` to their local semantic model so Power BI Desktop keeps working.
   On the agent, the staged copy is rewritten to `byConnection` pointing at the model in `DS-<E> <AREA>`;
   each Project's models are published before its reports. A report whose model is not found in the data workspace
