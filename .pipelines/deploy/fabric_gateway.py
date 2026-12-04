@@ -17,11 +17,11 @@ class RestFabricGateway:
         self._lookup_attempts = 5
         self._lookup_delay_seconds = 5
 
-    def resolve_workspace_id(self, name: str) -> str:
+    def resolve_workspace_id(self, name: str) -> str | None:
         for workspace in self._get_paged(f"{FABRIC_API}/workspaces"):
             if workspace["displayName"] == name:
                 return str(workspace["id"])
-        raise LookupError(f"Workspace '{name}' not found or not accessible by the deployment identity")
+        return None
 
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
         # A model created moments ago by fabric-cicd may take a few seconds to show up in the listing.
