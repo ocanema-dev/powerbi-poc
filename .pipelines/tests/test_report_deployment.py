@@ -52,9 +52,9 @@ def test_a_report_whose_model_is_missing_from_the_data_workspace_fails_clearly_a
     repo.add_report(*PROJECT, REPORT, MODEL)
     repo.commit()
     gateway = template_gateway()
-    gateway.semantic_models.clear()
+    gateway.unlisted_models.add(MODEL)
 
-    with pytest.raises(LookupError, match="'Anagrafica Clienti PEP'.*'DS-T TEMPLATE'"):
+    with pytest.raises(LookupError, match="'Anagrafica Clienti PEP'.*not found in workspace 'DS-T TEMPLATE'"):
         run_deployment("TEST", repo.root, gateway)
 
     assert all(call.item_types != ("Report",) for call in gateway.publishes)

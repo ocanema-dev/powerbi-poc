@@ -122,3 +122,24 @@ def test_placeholders_of_other_environments_do_not_block_the_deployment(repo):
     run_deployment("TEST", repo.root, gateway)
 
     assert len(gateway.publishes) == 1
+
+
+def test_an_all_zero_connection_id_for_the_target_environment_counts_as_an_unfilled_placeholder(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.write(
+        "Template/Anagrafica Cliente PEP/parameter.yml",
+        """semantic_model_binding:
+  models:
+    - semantic_model_name: "Anagrafica Clienti PEP"
+      connection_id:
+        TEST: "00000000-0000-0000-0000-000000000000"
+        PROD: "22222222-2222-2222-2222-222222222222"
+""",
+    )
+    repo.commit()
+    gateway = template_gateway()
+
+    with pytest.raises(ValueError, match="unfilled TEST placeholder values: 00000000-0000-0000-0000-000000000000"):
+        run_deployment("TEST", repo.root, gateway)
+
+    assert gateway.publishes == []

@@ -4,11 +4,16 @@ parameters:
     values: [TEST, PROD]
   - name: adoEnvironment
     type: string
+  - name: refreshTimeoutMinutes
+    type: number
+    default: 60
 
 jobs:
   - deployment: deploy
     displayName: Deploy PBIP projects (${{ parameters.env }})
     environment: ${{ parameters.adoEnvironment }}
+    # Must exceed the semantic model refresh wait (refreshTimeoutMinutes per refreshed model) plus setup time.
+    timeoutInMinutes: 180
     strategy:
       runOnce:
         deploy:
@@ -33,7 +38,9 @@ jobs:
               displayName: Test deployment scripts
               workingDirectory: .pipelines
 
-            - script: python -m deploy --env ${{ parameters.env }} --repo-root "$(Build.SourcesDirectory)"
+            - script: >-
+                python -m deploy --env ${{ parameters.env }} --repo-root "$(Build.SourcesDirectory)"
+                --refresh-timeout-minutes ${{ parameters.refreshTimeoutMinutes }}
               displayName: Deploy to Power BI Service
               workingDirectory: .pipelines
               env:
