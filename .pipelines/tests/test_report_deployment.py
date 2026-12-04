@@ -92,7 +92,10 @@ def test_a_committed_report_without_a_local_by_path_reference_fails_clearly_and_
         "Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/definition.pbir",
         json.dumps({"version": "4.0", "datasetReference": {"byConnection": {"connectionString": "Data Source=..."}}}),
     )
-    repo.write("Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/.platform", "{}")
+    repo.write(
+        "Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/.platform",
+        json.dumps({"metadata": {"type": "Report", "displayName": REPORT}}),
+    )
     repo.commit()
     gateway = template_gateway()
 

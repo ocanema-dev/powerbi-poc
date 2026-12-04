@@ -2,7 +2,9 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import traceback
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
@@ -19,6 +21,9 @@ DEFAULT_REFRESH_TIMEOUT_SECONDS = 60 * 60
 _SEMANTIC_MODEL = "SemanticModel"
 _REPORT = "Report"
 _PARAMETER_FILE = "parameter.yml"
+# Exact types this module raises with a self-explanatory message; anything else (including subclasses such as
+# KeyError or JSONDecodeError, which signal bugs or unexpected input) is reported with its type and traceback.
+_EXPECTED_ERRORS = (LookupError, ValueError, RuntimeError)
 # git's well-known empty tree: diffing a root commit against it lists every file of that commit.
 _EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 # '<...>' for free text, the all-zero GUID where fabric-cicd requires a GUID (e.g. connection ids).
@@ -70,6 +75,10 @@ class ProjectOutcome:
     def succeeded(self) -> bool:
         return self.error is None
 
+    @property
+    def label(self) -> str:
+        return f"{self.area}/{self.project}"
+
 
 @dataclass
 class DeploymentReport:
@@ -84,23 +93,28 @@ class DeploymentReport:
         return [item for project in self.projects for item in project.items]
 
     def to_table(self) -> str:
+        """Summary table, one row per published item (or per Project if nothing was published), then full errors."""
         header = ("Project", "Item", "Type", "Workspace", "Id", "Refresh", "Result")
         rows: list[tuple[str, ...]] = []
         for project in self.projects:
-            name = f"{project.area}/{project.project}"
-            result = "OK" if project.succeeded else f"FAILED: {project.error}"
+            result = "OK" if project.succeeded else "FAILED (see below)"
             if not project.items:
-                rows.append((name, "-", "-", project.data_workspace, "-", "-", result))
+                targets = ", ".join(w for w in (project.data_workspace, project.report_workspace) if w)
+                rows.append((project.label, "-", "-", targets, "-", "-", result))
             for item in project.items:
                 rows.append(
-                    (name, item.name, item.item_type, item.workspace, item.id or "-", item.refresh or "-", result)
+                    (project.label, item.name, item.item_type, item.workspace, item.id or "-", item.refresh or "-", result)
                 )
-        widths = [max(len(row[i]) for row in (header, *rows)) for i in range(len(header) - 1)]
+        widths = [max(len(row[i]) for row in (header, *rows)) for i in range(len(header))]
 
         def line(row: tuple[str, ...]) -> str:
-            return " | ".join([*(cell.ljust(width) for cell, width in zip(row, widths)), row[-1]])
+            return " | ".join(cell.ljust(width) for cell, width in zip(row, widths)).rstrip()
 
-        return "\n".join([line(header), "-+-".join("-" * w for w in [*widths, 6]), *map(line, rows)])
+        lines = [line(header), "-+-".join("-" * width for width in widths), *map(line, rows)]
+        failed = [project for project in self.projects if not project.succeeded]
+        if failed:
+            lines += ["", "Errors:", *(f"{project.label}: {project.error}" for project in failed)]
+        return "\n".join(lines)
 
 
 def run_deployment(
@@ -117,7 +131,7 @@ def run_deployment(
     resolved: dict[str, Workspace] = {}
 
     def workspace(prefix: str, area: str) -> Workspace:
-        name = f"{prefix}-{env_code} {area.upper()}"
+        name = _workspace_name(prefix, env_code, area)
         if name not in resolved:
             workspace_id = gateway.resolve_workspace_id(name)
             if workspace_id is None:
@@ -130,6 +144,7 @@ def run_deployment(
                 parameter_file: Path | None = None) -> list[DeployedItem]:
         if not items:
             return []
+        names = [_display_name(item) for item in items]  # fail on malformed metadata before publishing anything
         with _staging() as staged_dir:
             if parameter_file:
                 shutil.copy2(parameter_file, staged_dir / _PARAMETER_FILE)
@@ -138,9 +153,7 @@ def run_deployment(
                 if prepare:
                     prepare(item, staged_dir / item.name)
             gateway.publish(target.id, staged_dir, (item_type,), env)
-        published = [
-            DeployedItem(outcome.area, outcome.project, _display_name(item), item_type, target.name) for item in items
-        ]
+        published = [DeployedItem(outcome.area, outcome.project, name, item_type, target.name) for name in names]
         outcome.items.extend(published)
         return published
 
@@ -187,30 +200,43 @@ def run_deployment(
         outcome = ProjectOutcome(
             project.area,
             project.name,
-            data_workspace=f"DS-{env_code} {project.area.upper()}",
-            report_workspace=f"RP-{env_code} {project.area.upper()}" if project.reports else None,
+            data_workspace=_workspace_name("DS", env_code, project.area),
+            report_workspace=_workspace_name("RP", env_code, project.area) if project.reports else None,
         )
         summary.projects.append(outcome)
-        if _attempt(outcome, lambda: check(project)):
+        if _attempt(outcome, check, project):
             ready.append((project, outcome))
 
     for project, outcome in ready:
-        _attempt(outcome, lambda: deploy(project, outcome))
+        _attempt(outcome, deploy, project, outcome)
 
     return summary
 
 
-def _attempt(outcome: ProjectOutcome, step: Callable[[], None]) -> bool:
+def _attempt(outcome: ProjectOutcome, step: Callable[..., None], *args: Any) -> bool:
+    """Run one step of a Project, recording any failure on its outcome so the other Projects carry on."""
     try:
-        step()
+        step(*args)
         return True
-    except Exception as error:  # isolate any failure to its Project, including unexpected service errors
-        outcome.error = str(error) or type(error).__name__
+    except Exception as error:
+        if type(error) in _EXPECTED_ERRORS:
+            outcome.error = str(error)
+        else:  # unexpected (bug or service/library error): keep its type and traceback
+            traceback.print_exc(file=sys.stderr)
+            outcome.error = f"{type(error).__name__}: {error}"
         return False
 
 
+def _workspace_name(prefix: str, env_code: str, area: str) -> str:
+    return f"{prefix}-{env_code} {area.upper()}"
+
+
 def _display_name(item: Path) -> str:
-    return str(json.loads((item / ".platform").read_text(encoding="utf-8"))["metadata"]["displayName"])
+    platform = item / ".platform"
+    try:
+        return str(json.loads(platform.read_text(encoding="utf-8"))["metadata"]["displayName"])
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ValueError(f"'{item.name}/.platform' has no metadata.displayName ({type(error).__name__}: {error})")
 
 
 def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspace, gateway: FabricGateway) -> None:
