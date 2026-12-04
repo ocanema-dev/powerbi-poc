@@ -54,6 +54,8 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   on. The log ends with a summary table (Project, item, type, workspace, id, refresh status, result), each failed
   Project is raised as an error annotation on the run, and the run fails if any Project failed. Problems that concern
   the whole repository (an item outside `<Area>/<Project>/`, a shallow clone) still fail the run up front.
+  A malformed or incomplete `parameter.yml` therefore only skips its own Project; the PR validation pipeline is the
+  place that rejects it before it reaches `test` / `main`. Full error texts are listed below the table.
 - Items are staged flat in a temporary directory, so they land at the workspace root.
   The checked-out repository is never modified: the pipeline fails if `git status` is not clean after deploying.
 
