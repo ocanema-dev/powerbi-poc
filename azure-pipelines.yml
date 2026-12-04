@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
       - test
+      - main
   paths:
     exclude:
       - '**/.agents/**'
@@ -12,49 +13,26 @@ pr: none
 pool:
   vmImage: ubuntu-latest
 
-variables:
-  - group: fabric-test
-  - name: env
-    value: TEST
+stages:
+  - stage: deploy_test
+    displayName: Deploy TEST
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+    variables:
+      - group: fabric-test
+    jobs:
+      - template: .pipelines/templates/deploy-job.yml
+        parameters:
+          env: TEST
+          adoEnvironment: powerbi-test
 
-jobs:
-  - job: deploy
-    displayName: Deploy PBIP projects ($(env))
-    steps:
-      - checkout: self
-        fetchDepth: 0
-        persistCredentials: false
-
-      - task: UsePythonVersion@0
-        inputs:
-          versionSpec: '3.12'
-
-      - script: python -m pip install -r requirements-dev.txt
-        displayName: Install dependencies
-        workingDirectory: .pipelines
-
-      - script: python -m mypy
-        displayName: Typecheck deployment scripts
-        workingDirectory: .pipelines
-
-      - script: python -m pytest -q
-        displayName: Test deployment scripts
-        workingDirectory: .pipelines
-
-      - script: python -m deploy --env $(env) --repo-root "$(Build.SourcesDirectory)"
-        displayName: Deploy to Power BI Service
-        workingDirectory: .pipelines
-        env:
-          AZURE_TENANT_ID: $(AZURE_TENANT_ID)
-          AZURE_CLIENT_ID: $(AZURE_CLIENT_ID)
-          AZURE_CLIENT_SECRET: $(AZURE_CLIENT_SECRET)
-
-      - script: |
-          changes="$(git status --porcelain)"
-          if [ -n "$changes" ]; then
-            echo "##vso[task.logissue type=error]Deployment modified the checked-out working tree:"
-            echo "$changes"
-            exit 1
-          fi
-        displayName: Verify working tree is untouched
-        condition: always()
+  - stage: deploy_prod
+    displayName: Deploy PROD
+    dependsOn: []
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    variables:
+      - group: fabric-prod
+    jobs:
+      - template: .pipelines/templates/deploy-job.yml
+        parameters:
+          env: PROD
+          adoEnvironment: powerbi-prod
