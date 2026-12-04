@@ -10,7 +10,7 @@ find_replace:
   # Workspace hosting the Gen1 dataflows (DEV: 26c29b74-40cd-4601-b596-3c54c1037ec2)
   - find_value: 'expression ws_id = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
     replace_value:
-      TEST: "<TEST dataflow workspace id>"
+      TEST: "26c29b74-40cd-4601-b596-3c54c1037ec2"
       PROD: "<PROD dataflow workspace id>"
     is_regex: "true"
     item_type: "SemanticModel"
@@ -19,7 +19,7 @@ find_replace:
   # Dataflow RAPPTBPRECAPITICLIENTELA (DEV: efeff2e0-b325-4c07-b621-d862c329a251)
   - find_value: 'expression df_id_rec = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
     replace_value:
-      TEST: "<TEST df_id_rec>"
+      TEST: "efeff2e0-b325-4c07-b621-d862c329a251"
       PROD: "<PROD df_id_rec>"
     is_regex: "true"
     item_type: "SemanticModel"
@@ -28,7 +28,7 @@ find_replace:
   # Dataflow CMNVW_ANAGRAFICABANCHESOCIETA (DEV: 0a8e89c4-6d78-4023-80a0-319da2cbec9f)
   - find_value: 'expression df_id_ana = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
     replace_value:
-      TEST: "<TEST df_id_ana>"
+      TEST: "0a8e89c4-6d78-4023-80a0-319da2cbec9f"
       PROD: "<PROD df_id_ana>"
     is_regex: "true"
     item_type: "SemanticModel"
@@ -37,7 +37,7 @@ find_replace:
   # Dataflow DIM_CALENDARIO (DEV: ef07f56a-1c43-4a7b-a052-4a51c872aae4)
   - find_value: 'expression df_id_cal = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
     replace_value:
-      TEST: "<TEST df_id_cal>"
+      TEST: "ef07f56a-1c43-4a7b-a052-4a51c872aae4"
       PROD: "<PROD df_id_cal>"
     is_regex: "true"
     item_type: "SemanticModel"
@@ -46,7 +46,7 @@ find_replace:
   # Dataflow RLS Centralizzata (DEV: 48682555-1989-4332-82c6-5dadde468639)
   - find_value: 'expression df_id_rls = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
     replace_value:
-      TEST: "<TEST df_id_rls>"
+      TEST: "48682555-1989-4332-82c6-5dadde468639"
       PROD: "<PROD df_id_rls>"
     is_regex: "true"
     item_type: "SemanticModel"
