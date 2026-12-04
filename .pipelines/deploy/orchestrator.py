@@ -101,9 +101,14 @@ def run_deployment(
     projects = _discover_projects(repo_root)
     if not deploy_all:
         changed = _changed_paths(repo_root)
-        projects = [p for p in (_only_changed_items(p, changed) for p in projects) if p.semantic_models or p.reports]
+        projects = [
+            narrowed
+            for project in projects
+            if (narrowed := _only_changed_items(project, _owned_by(project, projects, changed))).semantic_models
+            or narrowed.reports
+        ]
     for project in projects:
-        if project.parameter_file:
+        if project.parameter_file and project.semantic_models:
             _check_parameter_file(project.parameter_file, project.semantic_models, env)
         workspace("DS", project.area)
         if project.reports:
@@ -234,8 +239,13 @@ def _parameter_file(project_dir: Path) -> Path | None:
 
 def _changed_paths(repo_root: Path) -> list[PurePosixPath]:
     def git(*args: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(["git", *args], cwd=repo_root, capture_output=True, text=True)
+        return subprocess.run(["git", *args], cwd=repo_root, capture_output=True, text=True, encoding="utf-8")
 
+    if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        raise RuntimeError(
+            "The repository is a shallow clone, so the last commit's changes cannot be computed; "
+            "check out with full history (fetchDepth: 0) or deploy everything with --all"
+        )
     has_parent = git("rev-parse", "--verify", "--quiet", "HEAD^1").returncode == 0
     base = "HEAD^1" if has_parent else _EMPTY_TREE
     diff = git("diff", "--name-only", "--no-renames", "-z", base, "HEAD")
@@ -244,19 +254,28 @@ def _changed_paths(repo_root: Path) -> list[PurePosixPath]:
     return [PurePosixPath(path) for path in diff.stdout.split("\0") if path]
 
 
+def _owned_by(project: Project, projects: list[Project], changed: list[PurePosixPath]) -> list[PurePosixPath]:
+    """Changed paths whose nearest enclosing Project is `project` (Projects may be nested)."""
+
+    def owner(path: PurePosixPath) -> Project | None:
+        enclosing = [p for p in projects if path.is_relative_to(p.relative_dir)]
+        return max(enclosing, key=lambda p: len(p.relative_dir.parts), default=None)
+
+    return [path for path in changed if owner(path) is project]
+
+
 def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Project:
     """Narrow a Project to the items touched by the change set.
 
     A change inside an item folder selects that item; the Project's parameter file selects its semantic models;
-    any other file of the Project selects the whole Project. Hidden folders never select anything.
+    any other file of the Project selects the whole Project. Hidden folders, and hidden files at the Project root,
+    never select anything.
     """
     models: set[str] = set()
     reports: set[str] = set()
     for path in changed:
-        if not path.is_relative_to(project.relative_dir):
-            continue
         inside = path.relative_to(project.relative_dir).parts
-        if any(part.startswith(".") for part in inside[:-1]):
+        if _has_hidden_folder(inside[:-1]) or (len(inside) == 1 and inside[0].startswith(".")):
             continue
         first = inside[0]
         if first.endswith(f".{_SEMANTIC_MODEL}"):
@@ -275,6 +294,10 @@ def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Proje
     )
 
 
+def _has_hidden_folder(folders: tuple[str, ...]) -> bool:
+    return any(folder.startswith(".") for folder in folders)
+
+
 @contextmanager
 def _staging() -> Iterator[Path]:
     with tempfile.TemporaryDirectory(prefix="stage-") as stage:
@@ -285,7 +308,7 @@ def _discover_projects(repo_root: Path) -> list[Project]:
     items_by_project: dict[tuple[str, ...], list[Path]] = {}
     for item in sorted(p for t in (_SEMANTIC_MODEL, _REPORT) for p in repo_root.rglob(f"*.{t}")):
         relative = item.relative_to(repo_root)
-        if not item.is_dir() or any(part.startswith(".") for part in relative.parts):
+        if not item.is_dir() or _has_hidden_folder(relative.parts):
             continue
         if len(relative.parts) < 3:
             raise ValueError(f"'{relative}' is not inside a Project: expected <Area>/<Project>/{item.name}")

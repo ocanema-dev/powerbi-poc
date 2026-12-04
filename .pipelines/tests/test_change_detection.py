@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 import pytest
 
@@ -51,7 +52,6 @@ def test_changing_one_project_deploys_only_that_project(two_areas, gateway):
 
 
 def test_a_report_only_change_skips_the_model_and_refresh_and_binds_the_report_to_the_existing_model(two_areas, gateway):
-    pbir = "Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/definition.pbir"
     two_areas.write("Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/definition/report.json", "{}")
     two_areas.commit("change PEP report")
 
@@ -59,7 +59,7 @@ def test_a_report_only_change_skips_the_model_and_refresh_and_binds_the_report_t
 
     assert _deployed(summary) == [("RP-T TEMPLATE", "Report", PEP_MODEL)]
     assert gateway.refreshes == []
-    staged_pbir = json.loads(gateway.publishes[0].staged[pbir.split("/", 2)[2]])
+    staged_pbir = json.loads(gateway.publishes[0].staged[f"{PEP_MODEL}.Report/definition.pbir"])
     assert "semanticmodelid=pep-model-id" in staged_pbir["datasetReference"]["byConnection"]["connectionString"]
 
 
@@ -120,3 +120,46 @@ def test_a_merge_commit_deploys_what_the_merge_brought_in_from_its_second_parent
     summary = run_deployment("TEST", two_areas.root, gateway)
 
     assert _deployed(summary) == [("RP-T FINANCE", "Report", "Bilancio")]
+
+
+def test_a_hidden_file_at_the_project_root_deploys_nothing(two_areas, gateway):
+    two_areas.write("Template/Anagrafica Cliente PEP/.gitignore", "**/.pbi/cache.abf\n")
+    two_areas.commit("ignore cache")
+
+    summary = run_deployment("TEST", two_areas.root, gateway)
+
+    assert summary.deployed == []
+
+
+def test_a_change_in_a_nested_project_deploys_only_the_nearest_project(two_areas, gateway):
+    two_areas.add_semantic_model("Template", "Anagrafica Cliente PEP/Storico", "Storico")
+    two_areas.commit("add nested project")
+    two_areas.write("Template/Anagrafica Cliente PEP/Storico/Storico.SemanticModel/definition/model.tmdl", "changed\n")
+    two_areas.commit("change nested project")
+
+    summary = run_deployment("TEST", two_areas.root, gateway)
+
+    assert _deployed(summary) == [("DS-T TEMPLATE", "SemanticModel", "Storico")]
+
+
+def test_a_report_only_change_is_not_blocked_by_semantic_model_parameter_placeholders(two_areas, gateway):
+    two_areas.write("Template/Anagrafica Cliente PEP/parameter.yml", "find_replace:\n  - find_value: 'x'\n    replace_value:\n      TEST: '<TEST value>'\n")
+    two_areas.commit("parameters with placeholders")
+    two_areas.write(f"Template/Anagrafica Cliente PEP/{PEP_MODEL}.Report/definition/report.json", "{}")
+    two_areas.commit("change PEP report")
+
+    summary = run_deployment("TEST", two_areas.root, gateway)
+
+    assert _deployed(summary) == [("RP-T TEMPLATE", "Report", PEP_MODEL)]
+
+
+def test_a_shallow_clone_fails_clearly_instead_of_deploying_everything(two_areas, gateway, tmp_path):
+    two_areas.write("README.md", "second commit\n")
+    two_areas.commit("second")
+    shallow = tmp_path / "shallow"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{two_areas.root}", str(shallow)], check=True)
+
+    with pytest.raises(RuntimeError, match="shallow clone.*fetchDepth: 0"):
+        run_deployment("TEST", shallow, gateway)
+
+    assert gateway.publishes == []
