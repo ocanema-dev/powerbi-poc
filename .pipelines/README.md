@@ -40,7 +40,8 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   bind_and_refresh: false   # default true
   ```
   With `false`, the Project's semantic models are published with `parameter.yml` minus its `semantic_model_binding`
-  section, are not bound to a connection and are not refreshed (the summary shows refresh `Disabled`); connection
+  (and legacy `gateway_binding`) section, or without a parameter file if nothing else is left; they are not bound
+  to a connection and are not refreshed (the summary shows refresh `Disabled`); connection
   ids may stay placeholders and models need no binding entry. Reports are still published and bound to their model.
   Configure the connection and refresh in the service by hand. A change to `deployment.yml` redeploys the Project's
   semantic models; an invalid file fails its Project (and the PR validation).

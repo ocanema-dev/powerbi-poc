@@ -71,3 +71,39 @@ def test_changing_only_the_settings_file_redeploys_the_projects_models(repo):
     summary = run_deployment("TEST", repo.root, gateway)
 
     assert [(i.item_type, i.name) for i in summary.deployed] == [("SemanticModel", MODEL)]
+
+
+def test_a_parameter_file_with_only_a_binding_is_not_staged_when_binding_is_disabled(repo):
+    _project(repo, "bind_and_refresh: false\n")
+    repo.write(f"{PROJECT_DIR}/parameter.yml", PARAMETERS[PARAMETERS.index("semantic_model_binding:") :])
+    repo.commit("binding-only parameters")
+    gateway = template_gateway()
+
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    assert summary.succeeded, [p.error for p in summary.projects]
+    assert "parameter.yml" not in gateway.publishes[0].staged
+
+
+def test_the_legacy_gateway_binding_key_is_also_dropped_when_binding_is_disabled(repo):
+    _project(repo, "bind_and_refresh: false\n")
+    legacy = PARAMETERS[: PARAMETERS.index("semantic_model_binding:")] + (
+        'gateway_binding:\n  - gateway_id: "22222222-2222-2222-2222-222222222222"\n    dataset_name: ["Anagrafica Clienti PEP"]\n'
+    )
+    repo.write(f"{PROJECT_DIR}/parameter.yml", legacy)
+    repo.commit("legacy binding")
+    gateway = template_gateway()
+
+    run_deployment("TEST", repo.root, gateway)
+
+    assert "gateway_binding" not in yaml.safe_load(gateway.publishes[0].staged["parameter.yml"])
+
+
+def test_a_parameter_file_that_is_not_a_mapping_fails_its_project_clearly(repo):
+    _project(repo, None)
+    repo.write(f"{PROJECT_DIR}/parameter.yml", "- find_replace\n")
+    repo.commit("list parameters")
+
+    summary = run_deployment("TEST", repo.root, template_gateway())
+
+    assert_failed(summary, r"parameter\.yml.*must be a mapping")
