@@ -5,8 +5,6 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import yaml
-
 from deploy.orchestrator import ENVIRONMENTS
 from deploy.projects import (
     PARAMETER_FILE,
@@ -14,6 +12,7 @@ from deploy.projects import (
     ProjectSettings,
     binding_problems,
     discover_projects,
+    load_parameters,
     load_settings,
     referenced_model_name,
     staging,
@@ -56,12 +55,12 @@ def validate_repository(repo_root: Path) -> ValidationReport:
                 referenced_model_name(item)
             except ValueError as error:
                 report.problems.append(Problem(_relative(item / "definition.pbir", repo_root), str(error)))
-        try:
-            settings = load_settings(project)
-        except ValueError as error:
-            assert project.settings_file is not None  # defaults never fail
-            report.problems.append(Problem(_relative(project.settings_file, repo_root), str(error)))
-            settings = ProjectSettings()
+        settings = ProjectSettings()
+        if project.settings_file:
+            try:
+                settings = load_settings(project)
+            except ValueError as error:
+                report.problems.append(Problem(_relative(project.settings_file, repo_root), str(error)))
         if project.parameter_file:
             report.problems.extend(
                 _parameter_problems(project, project.parameter_file, repo_root, settings.bind_and_refresh)
@@ -69,14 +68,16 @@ def validate_repository(repo_root: Path) -> ValidationReport:
     return report
 
 
-def _parameter_problems(project: Project, parameter_file: Path, repo_root: Path, bind: bool) -> list[Problem]:
+def _parameter_problems(
+    project: Project, parameter_file: Path, repo_root: Path, bind_and_refresh: bool
+) -> list[Problem]:
     path = _relative(parameter_file, repo_root)
     messages: list[str] = []
     for env in ENVIRONMENTS:
         errors = _fabric_cicd_errors(project, parameter_file, env)
         messages += [f"fabric-cicd parameter validation failed for {env}: {error}" for error in errors]
-    if not messages and bind:  # only a file fabric-cicd accepts is safe to inspect further
-        parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}
+    if not messages and bind_and_refresh:  # only a file fabric-cicd accepts is safe to inspect further
+        parameters = load_parameters(parameter_file)
         for env in ENVIRONMENTS:
             messages += binding_problems(parameters, project.semantic_models, env)
     return [Problem(path, message) for message in dict.fromkeys(messages)]
