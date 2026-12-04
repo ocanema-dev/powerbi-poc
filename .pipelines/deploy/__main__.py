@@ -19,9 +19,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     from azure.identity import ClientSecretCredential
+    from fabric_cicd import append_feature_flag
 
     from deploy.fabric_gateway import RestFabricGateway
 
+    # Fail the deployment when semantic_model_binding cannot bind a model to its connection.
+    append_feature_flag("enable_strict_semantic_model_binding")
     credential = ClientSecretCredential(
         tenant_id=os.environ["AZURE_TENANT_ID"],
         client_id=os.environ["AZURE_CLIENT_ID"],

@@ -88,7 +88,7 @@ def run_deployment(
     projects = _discover_projects(repo_root)
     for project in projects:
         if project.parameter_file:
-            _reject_unfilled_placeholders(project.parameter_file, env)
+            _check_parameter_file(project.parameter_file, project.semantic_models, env)
         workspace("DS", project.area)
         if project.reports:
             workspace("RP", project.area)
@@ -113,12 +113,7 @@ def run_deployment(
 def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspace, gateway: FabricGateway) -> None:
     """Rewrite the staged report's byPath reference into a byConnection to the model in the data workspace."""
     model_name = _referenced_model_name(source)
-    model_id = gateway.find_semantic_model_id(data_workspace.id, model_name)
-    if model_id is None:
-        raise LookupError(
-            f"Report '{source.name}' references semantic model '{model_name}', "
-            f"which was not found in workspace '{data_workspace.name}'"
-        )
+    model_id = _require_model_id(gateway, data_workspace, model_name, f"referenced by report '{source.name}'")
     pbir_path = staged / "definition.pbir"
     pbir = json.loads(pbir_path.read_text(encoding="utf-8"))
     pbir["datasetReference"] = {
@@ -133,15 +128,25 @@ def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspac
 
 def _refresh(model: Path, data_workspace: Workspace, gateway: FabricGateway, timeout_seconds: int) -> None:
     name = _model_display_name(model)
-    model_id = gateway.find_semantic_model_id(data_workspace.id, name)
-    if model_id is None:
-        raise LookupError(f"Semantic model '{name}' was not found in workspace '{data_workspace.name}' after publishing")
+    model_id = _require_model_id(gateway, data_workspace, name, "after publishing")
     result = gateway.refresh_semantic_model(data_workspace.id, model_id, timeout_seconds)
     where = f"Refresh of semantic model '{name}' in workspace '{data_workspace.name}'"
     if result.status == "Failed":
         raise RuntimeError(f"{where} failed: {result.error or 'no error details returned'}")
     if result.status == "TimedOut":
-        raise RuntimeError(f"{where} did not finish within {timeout_seconds // 60} minutes")
+        raise RuntimeError(f"{where} did not finish within {_duration(timeout_seconds)}")
+
+
+def _require_model_id(gateway: FabricGateway, workspace: Workspace, name: str, context: str) -> str:
+    model_id = gateway.find_semantic_model_id(workspace.id, name)
+    if model_id is None:
+        raise LookupError(f"Semantic model '{name}' ({context}) was not found in workspace '{workspace.name}'")
+    return model_id
+
+
+def _duration(seconds: int) -> str:
+    minutes, rest = divmod(seconds, 60)
+    return f"{minutes} minutes" if not rest else f"{seconds} seconds"
 
 
 def _model_display_name(model: Path) -> str:
@@ -163,7 +168,31 @@ def _referenced_model_name(report: Path) -> str:
     return _model_display_name(model)
 
 
-def _reject_unfilled_placeholders(parameter_file: Path, env: str) -> None:
+def _check_parameter_file(parameter_file: Path, semantic_models: tuple[Path, ...], env: str) -> None:
+    parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}
+    _reject_unfilled_placeholders(parameters, parameter_file, env)
+    if "semantic_model_binding" in parameters:
+        for model in semantic_models:
+            _require_binding(parameters["semantic_model_binding"] or {}, _model_display_name(model), env)
+
+
+def _require_binding(binding: dict[str, Any], model_name: str, env: str) -> None:
+    """fabric-cicd silently skips models without a connection for the environment; refuse that up front."""
+
+    def has_env(connection_id: Any) -> bool:
+        return isinstance(connection_id, dict) and any(k in connection_id for k in (env, "_ALL_"))
+
+    for entry in binding.get("models") or []:
+        names = entry.get("semantic_model_name")
+        if model_name in (names if isinstance(names, list) else [names]):
+            if has_env(entry.get("connection_id")):
+                return
+    if has_env((binding.get("default") or {}).get("connection_id")):
+        return
+    raise ValueError(f"Semantic model '{model_name}' has no {env} connection in semantic_model_binding")
+
+
+def _reject_unfilled_placeholders(parameters: Any, parameter_file: Path, env: str) -> None:
     """Fail on placeholder values left for this environment, which would otherwise be deployed verbatim."""
     found: list[str] = []
 
@@ -177,7 +206,7 @@ def _reject_unfilled_placeholders(parameter_file: Path, env: str) -> None:
             for value in node:
                 walk(value)
 
-    walk(yaml.safe_load(parameter_file.read_text(encoding="utf-8")))
+    walk(parameters)
     if found:
         raise ValueError(f"'{parameter_file}' has unfilled {env} placeholder values: {', '.join(found)}")
 
