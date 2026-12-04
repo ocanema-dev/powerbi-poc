@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import requests
@@ -13,6 +14,8 @@ class RestFabricGateway:
     def __init__(self, credential: TokenCredential, timeout_seconds: int = 60) -> None:
         self._credential = credential
         self._timeout = timeout_seconds
+        self._lookup_attempts = 5
+        self._lookup_delay_seconds = 5
 
     def resolve_workspace_id(self, name: str) -> str:
         for workspace in self._get_paged(f"{FABRIC_API}/workspaces"):
@@ -21,9 +24,13 @@ class RestFabricGateway:
         raise LookupError(f"Workspace '{name}' not found or not accessible by the deployment identity")
 
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
-        for model in self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/semanticModels"):
-            if model["displayName"] == name:
-                return str(model["id"])
+        # A model created moments ago by fabric-cicd may take a few seconds to show up in the listing.
+        for attempt in range(self._lookup_attempts):
+            for model in self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/semanticModels"):
+                if model["displayName"] == name:
+                    return str(model["id"])
+            if attempt < self._lookup_attempts - 1:
+                time.sleep(self._lookup_delay_seconds)
         return None
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
