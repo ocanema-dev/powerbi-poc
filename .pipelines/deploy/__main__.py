@@ -10,6 +10,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Deploy PBIP projects to Power BI Service with fabric-cicd")
     parser.add_argument("--env", required=True, choices=ENVIRONMENTS)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("--all", action="store_true", help="deploy every Project, not only those changed by HEAD")
     parser.add_argument(
         "--refresh-timeout-minutes",
         type=int,
@@ -34,8 +35,11 @@ def main(argv: list[str] | None = None) -> int:
         args.env,
         args.repo_root.resolve(),
         RestFabricGateway(credential),
+        deploy_all=args.all,
         refresh_timeout_seconds=args.refresh_timeout_minutes * 60,
     )
+    if not report.deployed:
+        print("Nothing to deploy: the last commit changed no Project.")
     for item in report.deployed:
         print(f"Deployed {item.item_type} '{item.name}' ({item.area}/{item.project}) -> {item.workspace}")
     return 0

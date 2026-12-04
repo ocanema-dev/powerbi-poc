@@ -4,6 +4,9 @@ parameters:
     values: [TEST, PROD]
   - name: adoEnvironment
     type: string
+  - name: deployAll
+    type: boolean
+    default: false
   - name: refreshTimeoutMinutes
     type: number
     default: 60
@@ -45,6 +48,7 @@ jobs:
             - script: >-
                 python -m deploy --env ${{ parameters.env }} --repo-root "$(Build.SourcesDirectory)"
                 --refresh-timeout-minutes ${{ parameters.refreshTimeoutMinutes }}
+                ${{ iif(parameters.deployAll, '--all', '') }}
               displayName: Deploy to Power BI Service
               workingDirectory: .pipelines
               env:
