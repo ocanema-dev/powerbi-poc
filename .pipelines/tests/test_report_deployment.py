@@ -3,7 +3,7 @@ import json
 import pytest
 
 from deploy import DeployedItem, run_deployment
-from fakes import template_gateway
+from fakes import assert_failed, template_gateway
 
 PROJECT = ("Template", "Anagrafica Cliente PEP")
 MODEL = "Anagrafica Clienti PEP"
@@ -54,8 +54,9 @@ def test_a_report_whose_model_is_missing_from_the_data_workspace_fails_clearly_a
     gateway = template_gateway()
     gateway.unlisted_models.add(MODEL)
 
-    with pytest.raises(LookupError, match="'Anagrafica Clienti PEP'.*not found in workspace 'DS-T TEMPLATE'"):
-        run_deployment("TEST", repo.root, gateway)
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    assert_failed(summary, "'Anagrafica Clienti PEP'.*not found in workspace 'DS-T TEMPLATE'")
 
     assert all(call.item_types != ("Report",) for call in gateway.publishes)
 
@@ -79,7 +80,10 @@ def test_the_deployment_report_lists_the_report_in_its_report_workspace(repo):
 
     report = run_deployment("TEST", repo.root, template_gateway())
 
-    assert DeployedItem("Template", "Anagrafica Cliente PEP", REPORT, "Report", "RP-T TEMPLATE") in report.deployed
+    assert (
+        DeployedItem("Template", "Anagrafica Cliente PEP", REPORT, "Report", "RP-T TEMPLATE", id="Anagrafica Clienti PEP report id")
+        in report.deployed
+    )
 
 
 def test_a_committed_report_without_a_local_by_path_reference_fails_clearly_and_is_not_published(repo):
@@ -92,8 +96,9 @@ def test_a_committed_report_without_a_local_by_path_reference_fails_clearly_and_
     repo.commit()
     gateway = template_gateway()
 
-    with pytest.raises(ValueError, match="'Anagrafica Clienti PEP.Report'.*byPath"):
-        run_deployment("TEST", repo.root, gateway)
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    assert_failed(summary, "'Anagrafica Clienti PEP.Report'.*byPath")
 
     assert all(call.item_types != ("Report",) for call in gateway.publishes)
 
@@ -102,5 +107,6 @@ def test_a_report_whose_by_path_target_is_not_a_semantic_model_in_the_repo_fails
     repo.add_report(*PROJECT, REPORT, "Does Not Exist")
     repo.commit()
 
-    with pytest.raises(ValueError, match="'Anagrafica Clienti PEP.Report'.*Does Not Exist.SemanticModel"):
-        run_deployment("TEST", repo.root, template_gateway())
+    summary = run_deployment("TEST", repo.root, template_gateway())
+
+    assert_failed(summary, "'Anagrafica Clienti PEP.Report'.*Does Not Exist.SemanticModel")
