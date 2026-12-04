@@ -5,9 +5,10 @@ Deploys the Power BI projects in this repository to the Power BI Service with
 
 ## Conventions
 
-- **Area**: top-level folder (e.g. `Template`). Maps to the workspaces `DS-T <AREA>` (semantic models)
-  and `RP-T <AREA>` (reports), where `<AREA>` is the folder name in upper case.
-- **Project**: folder under an Area containing `*.SemanticModel` and/or `*.Report`.
+- **Area**: top-level folder (e.g. `Template`). Its semantic models are deployed to the workspace `DS-T <AREA>`,
+  where `<AREA>` is the folder name in upper case. (Reports to `RP-T <AREA>` and PROD workspaces follow in later iterations.)
+- **Project**: folder under an Area (`<Area>/<Project>/`) containing `*.SemanticModel` items.
+  Hidden folders (starting with `.`) are ignored; a semantic model outside `<Area>/<Project>/` fails the run.
 - Items are staged flat in a temporary directory, so they land at the workspace root.
   The checked-out repository is never modified: the pipeline fails if `git status` is not clean after deploying.
 
@@ -30,6 +31,9 @@ cd .pipelines
 ../.venv/bin/pytest -q
 ../.venv/bin/mypy
 ```
+
+Dependencies are fully pinned in `constraints.txt` (resolved for Python 3.12 on Linux); regenerate it when changing
+`requirements*.txt`.
 
 Tests drive `run_deployment` with an in-memory `FakeFabricGateway` against a throw-away git repository;
 nothing talks to the Power BI Service.
