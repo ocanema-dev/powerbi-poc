@@ -1,5 +1,8 @@
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from deploy.gateway import RefreshResult
 
 
 @dataclass
@@ -15,18 +18,35 @@ class PublishCall:
 
 
 @dataclass
+class RefreshCall:
+    workspace_id: str
+    model_id: str
+    timeout_seconds: int
+
+
+@dataclass
 class FakeFabricGateway:
     """In-memory stand-in for Fabric/Power BI. Workspaces are registered by name."""
 
     workspaces: dict[str, str] = field(default_factory=dict)
     semantic_models: dict[tuple[str, str], str] = field(default_factory=dict)
-    """Semantic model ids keyed by (workspace id, display name), as they exist in the service."""
+    """Semantic model ids keyed by (workspace id, display name), as they exist in the service.
+    Publishing a semantic model adds it here (keeping a pre-registered id), like the real service does."""
+    unlisted_models: set[str] = field(default_factory=set)
+    """Display names the service never lists, e.g. to simulate a model missing from the data workspace."""
     publishes: list[PublishCall] = field(default_factory=list)
+    refresh_results: dict[str, RefreshResult] = field(default_factory=dict)
+    """Outcome of refreshing a semantic model id; models not listed refresh successfully."""
+    refreshes: list[RefreshCall] = field(default_factory=list)
+    events: list[str] = field(default_factory=list)
+    """Chronological log of publishes and refreshes, e.g. 'publish Report' or 'refresh <model id>'."""
 
     def resolve_workspace_id(self, name: str) -> str | None:
         return self.workspaces.get(name)
 
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
+        if name in self.unlisted_models:
+            return None
         return self.semantic_models.get((workspace_id, name))
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
@@ -36,6 +56,16 @@ class FakeFabricGateway:
             if p.is_file()
         }
         self.publishes.append(PublishCall(workspace_id, item_types, environment, staged))
+        for path, content in staged.items():
+            if path.endswith(".SemanticModel/.platform"):
+                name = json.loads(content)["metadata"]["displayName"]
+                self.semantic_models.setdefault((workspace_id, name), f"{name} id")
+        self.events.append(f"publish {','.join(item_types)}")
+
+    def refresh_semantic_model(self, workspace_id: str, model_id: str, timeout_seconds: int) -> RefreshResult:
+        self.refreshes.append(RefreshCall(workspace_id, model_id, timeout_seconds))
+        self.events.append(f"refresh {model_id}")
+        return self.refresh_results.get(model_id, RefreshResult("Completed"))
 
 
 def template_gateway(model_id: str = "11111111-2222-3333-4444-555555555555") -> FakeFabricGateway:

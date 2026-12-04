@@ -2,7 +2,8 @@
 # The committed model keeps the DEV dataflow GUIDs so Power BI Desktop keeps working locally;
 # the deployment pipeline swaps them for the target environment in its staging copy only.
 # Keys TEST / PROD match the pipeline environment (branch test -> TEST, main -> PROD).
-# TODO(#10): replace every <...> placeholder with the real Gen1 dataflow workspace / dataflow GUIDs.
+# TODO(#10): replace every <...> placeholder with the real Gen1 dataflow workspace / dataflow GUIDs, and every
+# all-zero connection id with the real cloud connection id (fabric-cicd requires a GUID there, hence no <...>).
 # Until then the pipeline refuses to deploy the environment whose values are still placeholders.
 
 find_replace:
@@ -50,3 +51,12 @@ find_replace:
     is_regex: "true"
     item_type: "SemanticModel"
     file_path: "**/definition/expressions.tmdl"
+
+# After publishing, bind the model to the environment's "Power Platform Dataflows" cloud connection so it can refresh.
+# The connection must be shared with the deployment service principal. Binding failures fail the deployment.
+semantic_model_binding:
+  models:
+    - semantic_model_name: "Anagrafica Clienti PEP"
+      connection_id:
+        TEST: "00000000-0000-0000-0000-000000000000"
+        PROD: "00000000-0000-0000-0000-000000000000"

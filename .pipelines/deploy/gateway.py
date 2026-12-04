@@ -1,5 +1,12 @@
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
+
+
+@dataclass(frozen=True)
+class RefreshResult:
+    status: Literal["Completed", "Failed", "TimedOut"]
+    error: str | None = None
 
 
 class FabricGateway(Protocol):
@@ -10,3 +17,7 @@ class FabricGateway(Protocol):
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None: ...
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None: ...
+
+    def refresh_semantic_model(self, workspace_id: str, model_id: str, timeout_seconds: int) -> RefreshResult:
+        """Start a refresh and wait until it completes, fails, or the timeout elapses."""
+        ...

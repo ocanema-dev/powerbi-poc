@@ -3,13 +3,19 @@ import os
 import sys
 from pathlib import Path
 
-from deploy.orchestrator import ENVIRONMENTS, run_deployment
+from deploy.orchestrator import DEFAULT_REFRESH_TIMEOUT_SECONDS, ENVIRONMENTS, run_deployment
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Deploy PBIP projects to Power BI Service with fabric-cicd")
     parser.add_argument("--env", required=True, choices=ENVIRONMENTS)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--refresh-timeout-minutes",
+        type=int,
+        default=DEFAULT_REFRESH_TIMEOUT_SECONDS // 60,
+        help="how long to wait for each semantic model refresh before failing",
+    )
     args = parser.parse_args(argv)
 
     from azure.identity import ClientSecretCredential
@@ -21,7 +27,12 @@ def main(argv: list[str] | None = None) -> int:
         client_id=os.environ["AZURE_CLIENT_ID"],
         client_secret=os.environ["AZURE_CLIENT_SECRET"],
     )
-    report = run_deployment(args.env, args.repo_root.resolve(), RestFabricGateway(credential))
+    report = run_deployment(
+        args.env,
+        args.repo_root.resolve(),
+        RestFabricGateway(credential),
+        refresh_timeout_seconds=args.refresh_timeout_minutes * 60,
+    )
     for item in report.deployed:
         print(f"Deployed {item.item_type} '{item.name}' ({item.area}/{item.project}) -> {item.workspace}")
     return 0

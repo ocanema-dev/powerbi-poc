@@ -18,8 +18,13 @@ Deploys the Power BI projects in this repository to the Power BI Service with
 - **Environment values**: a Project may have a fabric-cicd `parameter.yml` next to its `.pbip`, with `TEST` / `PROD`
   values (e.g. the Gen1 dataflow GUIDs in the model's M parameters). It is copied to the root of the semantic model
   staging directory, so fabric-cicd applies it to every semantic model of the Project; the committed model keeps its
-  DEV values for Power BI Desktop. A `<...>` placeholder left as the value for the target environment fails the run
-  before anything is published.
+  DEV values for Power BI Desktop. A placeholder left as the value for the target environment (`<...>`, or the
+  all-zero GUID where fabric-cicd requires a GUID, e.g. connection ids) fails the run before anything is published.
+- **Binding and refresh**: after a Project's semantic models are published, fabric-cicd binds each one to the cloud
+  connection set in `semantic_model_binding` of its `parameter.yml` (strict mode: a binding failure fails the run).
+  Each published model is then refreshed through the Power BI REST API and the pipeline waits for it
+  (`--refresh-timeout-minutes`, default 60; template parameter `refreshTimeoutMinutes`). A failed or timed-out refresh
+  fails the run and the Project's reports are not published. Reports are published only after their model refreshed.
 - Items are staged flat in a temporary directory, so they land at the workspace root.
   The checked-out repository is never modified: the pipeline fails if `git status` is not clean after deploying.
 
@@ -33,8 +38,13 @@ Deploys the Power BI projects in this repository to the Power BI Service with
    - create the variable groups `fabric-test` and `fabric-prod`, each with `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and the
      secret `AZURE_CLIENT_SECRET`, and authorize the pipeline to use them;
    - create the environments `powerbi-test` and `powerbi-prod` (add approvals/checks on `powerbi-prod` if desired).
-4. Protect `main` on GitHub so PROD changes only arrive through a PR from `test`.
-5. Fill in the `TEST` / `PROD` values of each Project's `parameter.yml`.
+4. For each environment, create a **cloud connection** of type *Power Platform Dataflows* (Manage connections and
+   gateways). The connector only supports OAuth with an organizational account, so a user with access to that
+   environment's dataflows must sign in, and the OAuth credentials must be renewed when they expire.
+   Share the connection with the service principal (role *User*) and put its id in `semantic_model_binding`.
+   Give the service principal access to the workspaces hosting the dataflows.
+5. Protect `main` on GitHub so PROD changes only arrive through a PR from `test`.
+6. Fill in the `TEST` / `PROD` values of each Project's `parameter.yml`.
 
 ## Local development
 
