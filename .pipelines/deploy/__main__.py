@@ -44,10 +44,17 @@ def main(argv: list[str] | None = None) -> int:
     for project in report.projects:
         if not project.succeeded:
             # Surfaces each failure as an error annotation on the Azure DevOps run.
-            print(f"##vso[task.logissue type=error]{project.area}/{project.project}: {project.error}")
+            print(f"##vso[task.logissue type=error]{_logging_command_text(f'{project.label}: {project.error}')}")
     print("\nDeployment summary\n")
     print(report.to_table())
     return 0 if report.succeeded else 1
+
+
+def _logging_command_text(message: str, limit: int = 500) -> str:
+    """Escape text for an Azure DevOps logging command so service errors cannot end or inject commands."""
+    if len(message) > limit:
+        message = message[: limit - 1] + "…"
+    return message.replace("%", "%AZP25").replace("\r", "%0D").replace("\n", "%0A")
 
 
 if __name__ == "__main__":
