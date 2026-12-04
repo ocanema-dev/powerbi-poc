@@ -2,7 +2,8 @@
 # The committed model keeps the DEV dataflow GUIDs so Power BI Desktop keeps working locally;
 # the deployment pipeline swaps them for the target environment in its staging copy only.
 # Keys TEST / PROD match the pipeline environment (branch test -> TEST, main -> PROD).
-# TODO: replace every <...> placeholder with the real Gen1 dataflow workspace / dataflow GUIDs.
+# TODO(#10): replace every <...> placeholder with the real Gen1 dataflow workspace / dataflow GUIDs.
+# Until then the pipeline refuses to deploy the environment whose values are still placeholders.
 
 find_replace:
   # Workspace hosting the Gen1 dataflows (DEV: 26c29b74-40cd-4601-b596-3c54c1037ec2)
