@@ -14,13 +14,22 @@ from typing import Any
 import yaml
 
 from deploy.gateway import FabricGateway
+from deploy.projects import (
+    PARAMETER_FILE,
+    REPORT,
+    SEMANTIC_MODEL,
+    Project,
+    discover_projects,
+    display_name,
+    has_hidden_folder,
+    binding_problems,
+    referenced_model_name,
+    staging,
+)
 
 _ENV_CODES = {"TEST": "T", "PROD": "P"}
 ENVIRONMENTS = tuple(_ENV_CODES)
 DEFAULT_REFRESH_TIMEOUT_SECONDS = 60 * 60
-_SEMANTIC_MODEL = "SemanticModel"
-_REPORT = "Report"
-_PARAMETER_FILE = "parameter.yml"
 # Exact types this module raises with a self-explanatory message; anything else (including subclasses such as
 # KeyError or JSONDecodeError, which signal bugs or unexpected input) is reported with its type and traceback.
 _EXPECTED_ERRORS = (LookupError, ValueError, RuntimeError)
@@ -28,19 +37,6 @@ _EXPECTED_ERRORS = (LookupError, ValueError, RuntimeError)
 _EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 # '<...>' for free text, the all-zero GUID where fabric-cicd requires a GUID (e.g. connection ids).
 _PLACEHOLDER = re.compile(r"<[^<>]+>|00000000-0000-0000-0000-000000000000")
-
-
-@dataclass(frozen=True)
-class Project:
-    area: str
-    name: str
-    semantic_models: tuple[Path, ...]
-    reports: tuple[Path, ...]
-    parameter_file: Path | None
-
-    @property
-    def relative_dir(self) -> PurePosixPath:
-        return PurePosixPath(self.area, self.name)
 
 
 @dataclass(frozen=True)
@@ -144,10 +140,10 @@ def run_deployment(
                 parameter_file: Path | None = None) -> list[DeployedItem]:
         if not items:
             return []
-        names = [_display_name(item) for item in items]  # fail on malformed metadata before publishing anything
-        with _staging() as staged_dir:
+        names = [display_name(item) for item in items]  # fail on malformed metadata before publishing anything
+        with staging() as staged_dir:
             if parameter_file:
-                shutil.copy2(parameter_file, staged_dir / _PARAMETER_FILE)
+                shutil.copy2(parameter_file, staged_dir / PARAMETER_FILE)
             for item in items:
                 shutil.copytree(item, staged_dir / item.name)
                 if prepare:
@@ -167,7 +163,7 @@ def run_deployment(
     def deploy(project: Project, outcome: ProjectOutcome) -> None:
         data_workspace = workspace("DS", project.area)
         models = publish(
-            outcome, project.semantic_models, _SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file
+            outcome, project.semantic_models, SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file
         )
         for model in models:
             _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
@@ -176,14 +172,14 @@ def run_deployment(
             reports = publish(
                 outcome,
                 project.reports,
-                _REPORT,
+                REPORT,
                 report_workspace,
                 lambda source, staged: _bind_to_semantic_model(source, staged, data_workspace, gateway),
             )
             for report in reports:
                 report.id = gateway.find_report_id(report_workspace.id, report.name)
 
-    projects = _discover_projects(repo_root)
+    projects = discover_projects(repo_root)
     if not deploy_all:
         changed = _changed_paths(repo_root)
         projects = [
@@ -231,17 +227,9 @@ def _workspace_name(prefix: str, env_code: str, area: str) -> str:
     return f"{prefix}-{env_code} {area.upper()}"
 
 
-def _display_name(item: Path) -> str:
-    platform = item / ".platform"
-    try:
-        return str(json.loads(platform.read_text(encoding="utf-8"))["metadata"]["displayName"])
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise ValueError(f"'{item.name}/.platform' has no metadata.displayName ({type(error).__name__}: {error})")
-
-
 def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspace, gateway: FabricGateway) -> None:
     """Rewrite the staged report's byPath reference into a byConnection to the model in the data workspace."""
-    model_name = _referenced_model_name(source)
+    model_name = referenced_model_name(source)
     model_id = _require_model_id(gateway, data_workspace, model_name, f"referenced by report '{source.name}'")
     pbir_path = staged / "definition.pbir"
     pbir = json.loads(pbir_path.read_text(encoding="utf-8"))
@@ -278,43 +266,12 @@ def _duration(seconds: int) -> str:
     return f"{minutes} minutes" if not rest else f"{seconds} seconds"
 
 
-def _referenced_model_name(report: Path) -> str:
-    """Display name of the semantic model the committed report points to through its local byPath reference."""
-    pbir = json.loads((report / "definition.pbir").read_text(encoding="utf-8"))
-    by_path = pbir.get("datasetReference", {}).get("byPath", {}).get("path")
-    if not by_path:
-        raise ValueError(
-            f"Report '{report.name}' must reference its semantic model with a local byPath in git; "
-            "rebind it to the local model in Power BI Desktop"
-        )
-    model = (report / by_path).resolve()
-    if not (model / ".platform").is_file():
-        raise ValueError(f"Report '{report.name}' byPath '{by_path}' does not point to a semantic model in the repository")
-    return _display_name(model)
-
-
 def _check_parameter_file(parameter_file: Path, semantic_models: tuple[Path, ...], env: str) -> None:
     parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}
     _reject_unfilled_placeholders(parameters, parameter_file, env)
-    if "semantic_model_binding" in parameters:
-        for model in semantic_models:
-            _require_binding(parameters["semantic_model_binding"] or {}, _display_name(model), env)
-
-
-def _require_binding(binding: dict[str, Any], model_name: str, env: str) -> None:
-    """fabric-cicd silently skips models without a connection for the environment; refuse that up front."""
-
-    def has_env(connection_id: Any) -> bool:
-        return isinstance(connection_id, dict) and any(k in connection_id for k in (env, "_ALL_"))
-
-    for entry in binding.get("models") or []:
-        names = entry.get("semantic_model_name")
-        if model_name in (names if isinstance(names, list) else [names]):
-            if has_env(entry.get("connection_id")):
-                return
-    if has_env((binding.get("default") or {}).get("connection_id")):
-        return
-    raise ValueError(f"Semantic model '{model_name}' has no {env} connection in semantic_model_binding")
+    problems = binding_problems(parameters, semantic_models, env)
+    if problems:
+        raise ValueError("; ".join(problems))
 
 
 def _reject_unfilled_placeholders(parameters: Any, parameter_file: Path, env: str) -> None:
@@ -334,11 +291,6 @@ def _reject_unfilled_placeholders(parameters: Any, parameter_file: Path, env: st
     walk(parameters)
     if found:
         raise ValueError(f"'{parameter_file}' has unfilled {env} placeholder values: {', '.join(found)}")
-
-
-def _parameter_file(project_dir: Path) -> Path | None:
-    candidate = project_dir / _PARAMETER_FILE
-    return candidate if candidate.is_file() else None
 
 
 def _changed_paths(repo_root: Path) -> list[PurePosixPath]:
@@ -379,14 +331,14 @@ def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Proje
     reports: set[str] = set()
     for path in changed:
         inside = path.relative_to(project.relative_dir).parts
-        if _has_hidden_folder(inside[:-1]) or (len(inside) == 1 and inside[0].startswith(".")):
+        if has_hidden_folder(inside[:-1]) or (len(inside) == 1 and inside[0].startswith(".")):
             continue
         first = inside[0]
-        if first.endswith(f".{_SEMANTIC_MODEL}"):
+        if first.endswith(f".{SEMANTIC_MODEL}"):
             models.add(first)
-        elif first.endswith(f".{_REPORT}"):
+        elif first.endswith(f".{REPORT}"):
             reports.add(first)
-        elif first == _PARAMETER_FILE:
+        elif first == PARAMETER_FILE:
             models.update(m.name for m in project.semantic_models)
         else:
             models.update(m.name for m in project.semantic_models)
@@ -398,32 +350,3 @@ def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Proje
     )
 
 
-def _has_hidden_folder(folders: tuple[str, ...]) -> bool:
-    return any(folder.startswith(".") for folder in folders)
-
-
-@contextmanager
-def _staging() -> Iterator[Path]:
-    with tempfile.TemporaryDirectory(prefix="stage-") as stage:
-        yield Path(stage)
-
-
-def _discover_projects(repo_root: Path) -> list[Project]:
-    items_by_project: dict[tuple[str, ...], list[Path]] = {}
-    for item in sorted(p for t in (_SEMANTIC_MODEL, _REPORT) for p in repo_root.rglob(f"*.{t}")):
-        relative = item.relative_to(repo_root)
-        if not item.is_dir() or _has_hidden_folder(relative.parts):
-            continue
-        if len(relative.parts) < 3:
-            raise ValueError(f"'{relative}' is not inside a Project: expected <Area>/<Project>/{item.name}")
-        items_by_project.setdefault(relative.parts[:-1], []).append(item)
-    return [
-        Project(
-            area=parts[0],
-            name="/".join(parts[1:]),
-            semantic_models=tuple(i for i in items if i.suffix == f".{_SEMANTIC_MODEL}"),
-            reports=tuple(i for i in items if i.suffix == f".{_REPORT}"),
-            parameter_file=_parameter_file(repo_root.joinpath(*parts)),
-        )
-        for parts, items in sorted(items_by_project.items())
-    ]
