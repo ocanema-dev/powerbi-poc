@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+ZERO_GUID = "00000000-0000-0000-0000-000000000000"
+
 
 class RepoBuilder:
     """Builds a throw-away git repository shaped like Progetto/<Area>/<Project>/..."""
@@ -22,15 +24,15 @@ class RepoBuilder:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
 
-    def add_semantic_model(self, area: str, project: str, name: str) -> None:
+    def add_semantic_model(self, area: str, project: str, name: str, logical_id: str = ZERO_GUID) -> None:
         base = f"{area}/{project}/{name}.SemanticModel"
-        self.write(f"{base}/.platform", _platform("SemanticModel", name))
+        self.write(f"{base}/.platform", _platform("SemanticModel", name, logical_id))
         self.write(f"{base}/definition.pbism", '{"version": "4.2", "settings": {}}')
         self.write(f"{base}/definition/model.tmdl", "model Model\n")
 
     def add_report(self, area: str, project: str, name: str, model_name: str) -> None:
         base = f"{area}/{project}/{name}.Report"
-        self.write(f"{base}/.platform", _platform("Report", name))
+        self.write(f"{base}/.platform", _platform("Report", name, ZERO_GUID))
         pbir = {"version": "4.0", "datasetReference": {"byPath": {"path": f"../{model_name}.SemanticModel"}}}
         self.write(f"{base}/definition.pbir", json.dumps(pbir, indent=2))
 
@@ -42,8 +44,8 @@ class RepoBuilder:
         return self._git("status", "--porcelain")
 
 
-def _platform(item_type: str, name: str) -> str:
-    return json.dumps({"metadata": {"type": item_type, "displayName": name}, "config": {"version": "2.0", "logicalId": "00000000-0000-0000-0000-000000000000"}})
+def _platform(item_type: str, name: str, logical_id: str) -> str:
+    return json.dumps({"metadata": {"type": item_type, "displayName": name}, "config": {"version": "2.0", "logicalId": logical_id}})
 
 
 @pytest.fixture
