@@ -14,10 +14,12 @@ from deploy.gateway import FabricGateway
 
 _ENV_CODES = {"TEST": "T", "PROD": "P"}
 ENVIRONMENTS = tuple(_ENV_CODES)
+DEFAULT_REFRESH_TIMEOUT_SECONDS = 60 * 60
 _SEMANTIC_MODEL = "SemanticModel"
 _REPORT = "Report"
 _PARAMETER_FILE = "parameter.yml"
-_PLACEHOLDER = re.compile(r"<[^<>]+>")
+# '<...>' for free text, the all-zero GUID where fabric-cicd requires a GUID (e.g. connection ids).
+_PLACEHOLDER = re.compile(r"<[^<>]+>|00000000-0000-0000-0000-000000000000")
 
 
 @dataclass(frozen=True)
@@ -49,7 +51,9 @@ class DeploymentReport:
     deployed: list[DeployedItem] = field(default_factory=list)
 
 
-def run_deployment(env: str, repo_root: Path, gateway: FabricGateway) -> DeploymentReport:
+def run_deployment(
+    env: str, repo_root: Path, gateway: FabricGateway, *, refresh_timeout_seconds: int = DEFAULT_REFRESH_TIMEOUT_SECONDS
+) -> DeploymentReport:
     env_code = _ENV_CODES[env]
     summary = DeploymentReport()
     resolved: dict[str, Workspace] = {}
@@ -92,6 +96,8 @@ def run_deployment(env: str, repo_root: Path, gateway: FabricGateway) -> Deploym
     for project in projects:
         data_workspace = workspace("DS", project.area)
         publish(project, project.semantic_models, _SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file)
+        for model in project.semantic_models:
+            _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
         if project.reports:
             publish(
                 project,
@@ -125,6 +131,23 @@ def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspac
     pbir_path.write_text(json.dumps(pbir, indent=2), encoding="utf-8")
 
 
+def _refresh(model: Path, data_workspace: Workspace, gateway: FabricGateway, timeout_seconds: int) -> None:
+    name = _model_display_name(model)
+    model_id = gateway.find_semantic_model_id(data_workspace.id, name)
+    if model_id is None:
+        raise LookupError(f"Semantic model '{name}' was not found in workspace '{data_workspace.name}' after publishing")
+    result = gateway.refresh_semantic_model(data_workspace.id, model_id, timeout_seconds)
+    where = f"Refresh of semantic model '{name}' in workspace '{data_workspace.name}'"
+    if result.status == "Failed":
+        raise RuntimeError(f"{where} failed: {result.error or 'no error details returned'}")
+    if result.status == "TimedOut":
+        raise RuntimeError(f"{where} did not finish within {timeout_seconds // 60} minutes")
+
+
+def _model_display_name(model: Path) -> str:
+    return str(json.loads((model / ".platform").read_text(encoding="utf-8"))["metadata"]["displayName"])
+
+
 def _referenced_model_name(report: Path) -> str:
     """Display name of the semantic model the committed report points to through its local byPath reference."""
     pbir = json.loads((report / "definition.pbir").read_text(encoding="utf-8"))
@@ -134,14 +157,14 @@ def _referenced_model_name(report: Path) -> str:
             f"Report '{report.name}' must reference its semantic model with a local byPath in git; "
             "rebind it to the local model in Power BI Desktop"
         )
-    platform = (report / by_path).resolve() / ".platform"
-    if not platform.is_file():
+    model = (report / by_path).resolve()
+    if not (model / ".platform").is_file():
         raise ValueError(f"Report '{report.name}' byPath '{by_path}' does not point to a semantic model in the repository")
-    return str(json.loads(platform.read_text(encoding="utf-8"))["metadata"]["displayName"])
+    return _model_display_name(model)
 
 
 def _reject_unfilled_placeholders(parameter_file: Path, env: str) -> None:
-    """Fail on '<...>' placeholder values left for this environment, which would otherwise be deployed verbatim."""
+    """Fail on placeholder values left for this environment, which would otherwise be deployed verbatim."""
     found: list[str] = []
 
     def walk(node: Any) -> None:
