@@ -1,0 +1,51 @@
+table 'RLS Centralizzata'
+	lineageTag: bbfd649e-5603-4448-8845-5d6efe5be0fd
+
+	column 'Dominio Mappato'
+		dataType: string
+		lineageTag: a364a9ab-8620-43fd-934e-4cdcfb446431
+		summarizeBy: none
+		sourceColumn: Dominio Mappato
+
+		annotation SummarizationSetBy = Automatic
+
+	column emailAddress
+		dataType: string
+		lineageTag: c3180fa8-deef-4279-a48c-976f7d00c8ac
+		summarizeBy: none
+		sourceColumn: emailAddress
+
+		annotation SummarizationSetBy = Automatic
+
+	column ABI
+		dataType: string
+		lineageTag: 8ec19477-797c-4825-b481-975fad20d6cb
+		summarizeBy: none
+		sourceColumn: ABI
+
+		annotation SummarizationSetBy = Automatic
+
+	column Dominio
+		dataType: string
+		lineageTag: 670f7f54-d4d8-4f59-853f-49d265d0fe52
+		summarizeBy: none
+		sourceColumn: Dominio
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'RLS Centralizzata' = m
+		mode: import
+		source =
+				let
+				    Origine = PowerPlatform.Dataflows(null),
+				    Workspaces = Origine{[Id="Workspaces"]}[Data],
+				    #"da1bdaf9-951a-4a64-bc31-bae281de58c5" = Workspaces{[workspaceId=ws_id]}[Data],
+				    #"0e4a13fe-6690-4a95-b3fb-75b2c8ebc57b" = #"da1bdaf9-951a-4a64-bc31-bae281de58c5"{[dataflowId=df_id_rls]}[Data],
+				    #"RLS Centralizzata_" = #"0e4a13fe-6690-4a95-b3fb-75b2c8ebc57b"{[entity="RLS Centralizzata",version=""]}[Data]
+				in
+				    #"RLS Centralizzata_"
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

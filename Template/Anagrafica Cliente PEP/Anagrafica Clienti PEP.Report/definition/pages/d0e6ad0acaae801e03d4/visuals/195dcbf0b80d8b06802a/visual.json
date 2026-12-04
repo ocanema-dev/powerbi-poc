@@ -1,0 +1,1547 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "195dcbf0b80d8b06802a",
+  "position": {
+    "x": 39.30001895255544,
+    "y": 311.48903910543942,
+    "z": 1000,
+    "height": 311.48903910543942,
+    "width": 1202.2894686966961,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "DATA_RIFERIMENTO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.DATA_RIFERIMENTO",
+              "nativeQueryRef": "Data riferimento",
+              "displayName": "Data riferimento"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "CAG_GRUPPO_CCB"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.CAG_GRUPPO_CCB",
+              "nativeQueryRef": "Cag Gruppo",
+              "displayName": "Cag Gruppo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "ABI_BANCA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.ABI_BANCA",
+              "nativeQueryRef": "Abi",
+              "displayName": "Abi"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "FILIALE"
+                }
+              },
+              "queryRef": "Sum(RAPPTBPRECAPITICLIENTELA.FILIALE)",
+              "nativeQueryRef": "Filiale",
+              "displayName": "Filiale"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "CAG_CODICE_ANAGRAFE_GENERALE"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.CAG_CODICE_ANAGRAFE_GENERALE",
+              "nativeQueryRef": "Cag",
+              "displayName": "Cag"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "CAG_RISCHIO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.CAG_RISCHIO",
+              "nativeQueryRef": "Cag Rischio",
+              "displayName": "Cag Rischio"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_MATRICOLA_DIPENDENTE"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_MATRICOLA_DIPENDENTE",
+              "nativeQueryRef": "Matricola dip",
+              "displayName": "Matricola dip"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_TIPO_CLIENTE_MARKETING"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_TIPO_CLIENTE_MARKETING",
+              "nativeQueryRef": "Tipo cliente marketing",
+              "displayName": "Tipo cliente marketing"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_TIPO_CONTROPARTE"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_TIPO_CONTROPARTE",
+              "nativeQueryRef": "Tipo controparte",
+              "displayName": "Tipo controparte"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_CLASSIFICAZIONE_CLIENTELA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_CLASSIFICAZIONE_CLIENTELA",
+              "nativeQueryRef": "Classificazione clientela",
+              "displayName": "Classificazione clientela"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_SPECIE_GIURIDICA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_SPECIE_GIURIDICA",
+              "nativeQueryRef": "Specie giuridica",
+              "displayName": "Specie giuridica"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_SAE"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_SAE",
+              "nativeQueryRef": "Sae",
+              "displayName": "Sae"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_RAE"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_RAE",
+              "nativeQueryRef": "Rae",
+              "displayName": "Rae"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_ATECO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_ATECO",
+              "nativeQueryRef": "Ateco",
+              "displayName": "Ateco"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_PAESE_RESIDENZA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_PAESE_RESIDENZA",
+              "nativeQueryRef": "Paese residenza",
+              "displayName": "Paese residenza"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_CITTADINANZA_1"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_1",
+              "nativeQueryRef": "Cittadinanza 1",
+              "displayName": "Cittadinanza 1"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_CITTADINANZA_2"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_2",
+              "nativeQueryRef": "Cittadinanza 2",
+              "displayName": "Cittadinanza 2"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_CITTADINANZA_3"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_3",
+              "nativeQueryRef": "Cittadinanza 3",
+              "displayName": "Cittadinanza 3"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_CITTADINANZA_4"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_4",
+              "nativeQueryRef": "Cittadinanza 4",
+              "displayName": "Cittadinanza 4"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_PROFILO_RISCHIO_KYC"
+                }
+              },
+              "queryRef": "Sum(RAPPTBPRECAPITICLIENTELA.COD_PROFILO_RISCHIO_KYC)",
+              "nativeQueryRef": "Punteggio rischio KYC",
+              "displayName": "Punteggio rischio KYC",
+              "format": "0"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_GRADO_RISCHIO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_GRADO_RISCHIO",
+              "nativeQueryRef": "Grado rischio",
+              "displayName": "Grado rischio"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_CLASSE_RATING_CSD"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_CLASSE_RATING_CSD",
+              "nativeQueryRef": "Rating CDS",
+              "displayName": "Rating CDS"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "FORMA_TECNICA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.FORMA_TECNICA",
+              "nativeQueryRef": "Forma tecnica",
+              "displayName": "Forma tecnica"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "DATA_APERTURA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.DATA_APERTURA",
+              "nativeQueryRef": "Data apertura",
+              "displayName": "Data apertura",
+              "format": "d"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_OPERATIVITA_ELETTRONICA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_OPERATIVITA_ELETTRONICA",
+              "nativeQueryRef": "Cod_ope_elet",
+              "displayName": "Cod_ope_elet"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_OPERATIVITA_SPORTELLO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_OPERATIVITA_SPORTELLO",
+              "nativeQueryRef": "Cod_ope_spor",
+              "displayName": "Cod_ope_spor"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "TIPO_INDIRIZZO_1"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.TIPO_INDIRIZZO_1",
+              "nativeQueryRef": "Tipo indirizzo_1",
+              "displayName": "Tipo indirizzo_1"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "LOCALITA_1"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.LOCALITA_1",
+              "nativeQueryRef": "Località_1",
+              "displayName": "Località_1"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "INDIRIZZO_1"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.INDIRIZZO_1",
+              "nativeQueryRef": "Indirizzo_1",
+              "displayName": "Indirizzo_1"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "TIPO_INDIRIZZO_2"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.TIPO_INDIRIZZO_2",
+              "nativeQueryRef": "Tipo indirizzo_2",
+              "displayName": "Tipo indirizzo_2"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "LOCALITA_2"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.LOCALITA_2",
+              "nativeQueryRef": "Località2",
+              "displayName": "Località2"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "INDIRIZZO_2"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.INDIRIZZO_2",
+              "nativeQueryRef": "Indirizzo_2",
+              "displayName": "Indirizzo_2"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "NUMERO_TELEFONICO_PRIMARIO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.NUMERO_TELEFONICO_PRIMARIO",
+              "nativeQueryRef": "Telefono 1",
+              "displayName": "Telefono 1"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "NUMERO_TELEFONICO_SECONDARIO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.NUMERO_TELEFONICO_SECONDARIO",
+              "nativeQueryRef": "Telefono 2",
+              "displayName": "Telefono 2"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "NUMERO_TELEFONICO_UFFICIO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.NUMERO_TELEFONICO_UFFICIO",
+              "nativeQueryRef": "Telefono ufficio",
+              "displayName": "Telefono ufficio"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "INDIRIZZO_POSTA_ELETTRONICA"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.INDIRIZZO_POSTA_ELETTRONICA",
+              "nativeQueryRef": "Email",
+              "displayName": "Email"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "INDIRIZZO_POSTA_PEC"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.INDIRIZZO_POSTA_PEC",
+              "nativeQueryRef": "Pec",
+              "displayName": "Pec"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "COD_FILIALE_CASELLA_POSTALE"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.COD_FILIALE_CASELLA_POSTALE",
+              "nativeQueryRef": "Filiale casella postale",
+              "displayName": "Filiale casella postale"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "NUM_CASELLA_POSTALE"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.NUM_CASELLA_POSTALE",
+              "nativeQueryRef": "Num casella postale",
+              "displayName": "Num casella postale"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "FLAG_INVIO_ELETTRONICO"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.FLAG_INVIO_ELETTRONICO",
+              "nativeQueryRef": "Flag invio elettronico",
+              "displayName": "Flag invio elettronico"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "RAPPTBPRECAPITICLIENTELA"
+                    }
+                  },
+                  "Property": "FLAG_PERSONA_ESPOSTA_POLITICAM"
+                }
+              },
+              "queryRef": "RAPPTBPRECAPITICLIENTELA.FLAG_PERSONA_ESPOSTA_POLITICAM",
+              "nativeQueryRef": "Flag PEP",
+              "displayName": "Flag PEP"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "RAPPTBPRECAPITICLIENTELA"
+                  }
+                },
+                "Property": "CAG_CODICE_ANAGRAFE_GENERALE"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "fontColorPrimary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 1,
+                      "Percent": 0
+                    }
+                  }
+                }
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 1,
+                      "Percent": 0
+                    }
+                  }
+                }
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 0,
+                      "Percent": -0.1
+                    }
+                  }
+                }
+              }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#ffffff'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 1,
+                      "Percent": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "grid": [
+        {
+          "properties": {
+            "outlineColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#000000'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Measure.Utilizzato_Totale"
+          }
+        },
+        {
+          "properties": {
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Measure.Utilizzato_Scaduto"
+          }
+        },
+        {
+          "properties": {
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "0L"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Measure.Utilizzato_Scaduto_over_365"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.DATA_RIFERIMENTO"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.ABI_BANCA"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Sum(RAPPTBPRECAPITICLIENTELA.FILIALE)"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.CAG_GRUPPO_CCB"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.CAG_RISCHIO"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_MATRICOLA_DIPENDENTE"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_TIPO_CLIENTE_MARKETING"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_TIPO_CONTROPARTE"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_CLASSIFICAZIONE_CLIENTELA"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_SPECIE_GIURIDICA"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_SAE"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_RAE"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_ATECO"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_PAESE_RESIDENZA"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_1"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_2"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_3"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_CITTADINANZA_4"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Sum(RAPPTBPRECAPITICLIENTELA.COD_PROFILO_RISCHIO_KYC)"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_GRADO_RISCHIO"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_CLASSE_RATING_CSD"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.FORMA_TECNICA"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.DATA_APERTURA"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_OPERATIVITA_ELETTRONICA"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_OPERATIVITA_SPORTELLO"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.LOCALITA_1"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.LOCALITA_2"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.COD_FILIALE_CASELLA_POSTALE"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.NUM_CASELLA_POSTALE"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.FLAG_INVIO_ELETTRONICO"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "RAPPTBPRECAPITICLIENTELA.FLAG_PERSONA_ESPOSTA_POLITICAM"
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "visualTooltip": [
+        {
+          "properties": {
+            "titleFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "valueFontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "'12'"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Century Gothic'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "titleWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "ThemeDataColor": {
+                      "ColorId": 2,
+                      "Percent": 0
+                    }
+                  }
+                }
+              }
+            },
+            "background": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#EBF1F2'"
+                    }
+                  }
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'left'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Century Gothic'"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dettaglio recapiti rapporti dei clienti della filiale - Scarico'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "'12'"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Century Gothic'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "5D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "5D"
+                }
+              }
+            },
+            "width": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "stylePreset": [
+        {
+          "properties": {
+            "name": {
+              "expr": {
+                "Literal": {
+                  "Value": "'AlternatingRowsNew'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "foreground": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#2D2D2D'"
+                    }
+                  }
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeaderTooltip": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "'12'"
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Century Gothic'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

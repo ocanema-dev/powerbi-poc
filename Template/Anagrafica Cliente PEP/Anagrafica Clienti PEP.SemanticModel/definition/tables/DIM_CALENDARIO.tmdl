@@ -1,0 +1,332 @@
+table DIM_CALENDARIO
+	lineageTag: 753b2d8a-edcc-4219-be51-54dc8327011f
+
+	column ANNO
+		dataType: int64
+		formatString: 0
+		lineageTag: 4f6f5e16-7b69-4734-b0d0-4349ec1c0a08
+		summarizeBy: none
+		sourceColumn: ANNO
+
+		annotation SummarizationSetBy = Automatic
+
+	column ANNO_MESE_ABBREVIATO
+		dataType: string
+		lineageTag: f3efa023-1b1b-47d3-917e-69ad21b9c104
+		summarizeBy: none
+		sourceColumn: ANNO_MESE_ABBREVIATO
+
+		annotation SummarizationSetBy = Automatic
+
+	column ANNO_MESE_SORT
+		dataType: int64
+		formatString: 0
+		lineageTag: a0da4abe-dcdc-4de5-a916-b177fe83a330
+		summarizeBy: none
+		sourceColumn: ANNO_MESE_SORT
+
+		annotation SummarizationSetBy = Automatic
+
+	column ANNO_TRIMESTRE
+		dataType: string
+		lineageTag: 3092ed46-579a-409c-b713-397de05d5dd5
+		summarizeBy: none
+		sourceColumn: ANNO_TRIMESTRE
+
+		annotation SummarizationSetBy = Automatic
+
+	column ANNO_TRIMESTRE_SORT
+		dataType: int64
+		formatString: 0
+		lineageTag: 79860485-7e9f-44f8-a066-52ed1f570929
+		summarizeBy: none
+		sourceColumn: ANNO_TRIMESTRE_SORT
+
+		annotation SummarizationSetBy = Automatic
+
+	column ANNO_MESE
+		dataType: string
+		lineageTag: 9036e6c8-9b2f-44fb-bd8c-1f161894d4ba
+		summarizeBy: none
+		sourceColumn: ANNO_MESE
+
+		annotation SummarizationSetBy = Automatic
+
+	column ANNO_SETTIMANA
+		dataType: string
+		lineageTag: 8a5e4913-2506-4dfa-823a-f4eefe15cd22
+		summarizeBy: none
+		sourceColumn: ANNO_SETTIMANA
+
+		annotation SummarizationSetBy = Automatic
+
+	column ANNO_TRIMESTRE_SEP
+		dataType: string
+		lineageTag: 8f536d6c-469b-4652-93e9-891633c5cfbd
+		summarizeBy: none
+		sourceColumn: ANNO_TRIMESTRE_SEP
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: faa276bc-1b3a-43a2-b0dd-86ee8733780c
+		summarizeBy: none
+		sourceColumn: DATA
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DATAKEY
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c4466aa-c039-4d68-9d4f-1ba104b37351
+		summarizeBy: none
+		sourceColumn: DATAKEY
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_FESTIVO
+		dataType: int64
+		formatString: 0
+		lineageTag: 1d6993c9-e671-4459-b4b9-b7e72565e928
+		summarizeBy: none
+		sourceColumn: FLAG_FESTIVO
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_FINE_ANNO
+		dataType: int64
+		formatString: 0
+		lineageTag: c1f58dba-4140-44b7-9726-d02ec2bcca57
+		summarizeBy: none
+		sourceColumn: FLAG_FINE_ANNO
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_FINE_MESE
+		dataType: int64
+		formatString: 0
+		lineageTag: d1ff480a-e11d-43a0-adce-560cd9fa6ef3
+		summarizeBy: none
+		sourceColumn: FLAG_FINE_MESE
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_FINE_TRIMESTRE
+		dataType: int64
+		formatString: 0
+		lineageTag: 6a473620-b5d0-41be-9a53-5f6ef457684c
+		summarizeBy: none
+		sourceColumn: FLAG_FINE_TRIMESTRE
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_LAVORATIVO
+		dataType: int64
+		formatString: 0
+		lineageTag: a05ebcab-4e2c-4160-8a07-68bad6854e44
+		summarizeBy: none
+		sourceColumn: FLAG_LAVORATIVO
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_OGGI
+		dataType: int64
+		formatString: 0
+		lineageTag: e5b85061-d738-4650-b4f6-c9a26afe9f86
+		summarizeBy: none
+		sourceColumn: FLAG_OGGI
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_WEEKEND
+		dataType: int64
+		formatString: 0
+		lineageTag: 0f371326-87be-4a91-b3b2-f2be1532b925
+		summarizeBy: none
+		sourceColumn: FLAG_WEEKEND
+
+		annotation SummarizationSetBy = Automatic
+
+	column GIORNO_DEL_MESE
+		dataType: int64
+		formatString: 0
+		lineageTag: 739d8f35-61b3-42ba-bd09-e3fba6bcf83e
+		summarizeBy: none
+		sourceColumn: GIORNO_DEL_MESE
+
+		annotation SummarizationSetBy = Automatic
+
+	column GIORNO_SETTIMANA_ABBREVIATO
+		dataType: string
+		lineageTag: 37dcb7c7-17be-49e7-8e99-848870152e69
+		summarizeBy: none
+		sourceColumn: GIORNO_SETTIMANA_ABBREVIATO
+
+		annotation SummarizationSetBy = Automatic
+
+	column GIORNO_SETTIMANA_NOME
+		dataType: string
+		lineageTag: 94c56fd2-d50e-4144-8a28-da54adb93305
+		summarizeBy: none
+		sourceColumn: GIORNO_SETTIMANA_NOME
+
+		annotation SummarizationSetBy = Automatic
+
+	column GIORNO_SETTIMANA_NUMERO
+		dataType: int64
+		formatString: 0
+		lineageTag: 0a527464-c6ee-48c9-bfca-6972a14ecbfa
+		summarizeBy: none
+		sourceColumn: GIORNO_SETTIMANA_NUMERO
+
+		annotation SummarizationSetBy = Automatic
+
+	column MESE
+		dataType: int64
+		formatString: 0
+		lineageTag: c3867baa-d83f-4643-a542-53e3546d6918
+		summarizeBy: none
+		sourceColumn: MESE
+
+		annotation SummarizationSetBy = Automatic
+
+	column MESE_ABBREVIATO
+		dataType: string
+		lineageTag: 0c56b758-b5f5-489a-944a-4fdb58a40b02
+		summarizeBy: none
+		sourceColumn: MESE_ABBREVIATO
+
+		annotation SummarizationSetBy = Automatic
+
+	column MESE_ABBREVIATO_ANNO
+		dataType: string
+		lineageTag: c4948cb9-9754-4421-b87e-1c773afa94ba
+		summarizeBy: none
+		sourceColumn: MESE_ABBREVIATO_ANNO
+
+		annotation SummarizationSetBy = Automatic
+
+	column MESE_NOME
+		dataType: string
+		lineageTag: 54837657-42d6-4772-a4a2-449f5ca2600f
+		summarizeBy: none
+		sourceColumn: MESE_NOME
+
+		annotation SummarizationSetBy = Automatic
+
+	column NUMERO_SETTIMANA
+		dataType: int64
+		formatString: 0
+		lineageTag: c8633d84-4f1b-48cd-86a2-9d47a5fc6a50
+		summarizeBy: none
+		sourceColumn: NUMERO_SETTIMANA
+
+		annotation SummarizationSetBy = Automatic
+
+	column OFFSET_ANNO
+		dataType: int64
+		formatString: 0
+		lineageTag: ebbb9761-ddc1-4bc3-a750-c0d4942ae3b3
+		summarizeBy: none
+		sourceColumn: OFFSET_ANNO
+
+		annotation SummarizationSetBy = Automatic
+
+	column OFFSET_GIORNO
+		dataType: int64
+		formatString: 0
+		lineageTag: cca86bba-e5b4-415d-930e-7b6878579587
+		summarizeBy: none
+		sourceColumn: OFFSET_GIORNO
+
+		annotation SummarizationSetBy = Automatic
+
+	column OFFSET_MESE
+		dataType: int64
+		formatString: 0
+		lineageTag: 64f11130-a377-4efa-8437-7998d1823352
+		summarizeBy: none
+		sourceColumn: OFFSET_MESE
+
+		annotation SummarizationSetBy = Automatic
+
+	column OFFSET_TRIMESTRE
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c8e0957-d245-469e-95b4-ad302116e39a
+		summarizeBy: none
+		sourceColumn: OFFSET_TRIMESTRE
+
+		annotation SummarizationSetBy = Automatic
+
+	column SETTIMANA_ANNO
+		dataType: string
+		lineageTag: 50b016b9-8e2d-499f-8215-a44d02a2e350
+		summarizeBy: none
+		sourceColumn: SETTIMANA_ANNO
+
+		annotation SummarizationSetBy = Automatic
+
+	column TRIMESTRE_ANNO
+		dataType: string
+		lineageTag: 4dc3be7c-1f19-43e3-9bda-589404783228
+		summarizeBy: none
+		sourceColumn: TRIMESTRE_ANNO
+
+		annotation SummarizationSetBy = Automatic
+
+	column TRIMESTRE_NOME
+		dataType: string
+		lineageTag: d46c185a-8018-4b39-a103-80134dfbdba0
+		summarizeBy: none
+		sourceColumn: TRIMESTRE_NOME
+
+		annotation SummarizationSetBy = Automatic
+
+	column TRIMESTRE_ANNO_SEP
+		dataType: string
+		lineageTag: aafc1408-d086-4223-9355-80713bde82e0
+		summarizeBy: none
+		sourceColumn: TRIMESTRE_ANNO_SEP
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Flag Data Presente RAPPTBPRECAPITICLIENTELA' =
+			
+			VAR DataCalendario = dim_Calendario[Data]
+			RETURN
+			IF (
+			    CONTAINS (
+			        RAPPTBPRECAPITICLIENTELA,
+			        RAPPTBPRECAPITICLIENTELA[DATA_RIFERIMENTO],
+			        DataCalendario
+			    ),
+			    1,
+			    0
+			)
+		formatString: 0
+		lineageTag: 062e9872-1b3c-4eb5-8517-d5b79981de39
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DIM_CALENDARIO = m
+		mode: import
+		source =
+				let
+				    Origine = PowerPlatform.Dataflows(null),
+				    Workspaces = Origine{[Id="Workspaces"]}[Data],
+				    #"da1bdaf9-951a-4a64-bc31-bae281de58c5" = Workspaces{[workspaceId=ws_id]}[Data],
+				    #"f028feac-91bd-4236-9597-833e6a2c0110" = #"da1bdaf9-951a-4a64-bc31-bae281de58c5"{[dataflowId=df_id_cal]}[Data],
+				    DIM_CALENDARIO_ = #"f028feac-91bd-4236-9597-833e6a2c0110"{[entity="DIM_CALENDARIO",version=""]}[Data]
+				in
+				    DIM_CALENDARIO_
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

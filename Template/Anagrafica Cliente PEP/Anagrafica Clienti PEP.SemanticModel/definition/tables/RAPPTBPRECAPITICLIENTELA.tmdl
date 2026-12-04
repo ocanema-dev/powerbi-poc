@@ -1,0 +1,669 @@
+table RAPPTBPRECAPITICLIENTELA
+	lineageTag: 5e72d897-8d1f-4629-838c-ca9ed3497d97
+
+	column DATA_RIFERIMENTO
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 7714a4a2-a508-47aa-99c0-9cd94ecc79b7
+		summarizeBy: none
+		sourceColumn: DATA_RIFERIMENTO
+
+		annotation SummarizationSetBy = Automatic
+
+	column ABI_BANCA
+		dataType: string
+		lineageTag: b956b008-fe32-42ae-b105-49b307ef3561
+		summarizeBy: none
+		sourceColumn: ABI_BANCA
+
+		annotation SummarizationSetBy = Automatic
+
+	column CAG_CODICE_ANAGRAFE_GENERALE
+		dataType: string
+		lineageTag: b863a80e-d60a-4268-8bcd-1c853123918a
+		summarizeBy: none
+		sourceColumn: CAG_CODICE_ANAGRAFE_GENERALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_INIZIO_LEGAME
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a9083537-8fe3-4511-8c8d-141b5d478721
+		summarizeBy: none
+		sourceColumn: DATA_INIZIO_LEGAME
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_OPERATIVITA_SPORTELLO
+		dataType: string
+		lineageTag: 1bea4c16-5aba-4372-b0d1-8e6d539df87e
+		summarizeBy: none
+		sourceColumn: COD_OPERATIVITA_SPORTELLO
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_OPERATIVITA_ELETTRONICA
+		dataType: string
+		lineageTag: bf81672d-9848-4857-9cb8-583542c81e7e
+		summarizeBy: none
+		sourceColumn: COD_OPERATIVITA_ELETTRONICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column SERVIZIO
+		dataType: string
+		lineageTag: 58abfaf4-a5bb-47e1-89e2-27891a5e032e
+		summarizeBy: none
+		sourceColumn: SERVIZIO
+
+		annotation SummarizationSetBy = Automatic
+
+	column RAPPORTO
+		dataType: string
+		lineageTag: f1e7799c-7520-4304-ad49-eed607399db6
+		summarizeBy: none
+		sourceColumn: RAPPORTO
+
+		annotation SummarizationSetBy = Automatic
+
+	column INDIRIZZO_POSTA_ELETTRONICA
+		dataType: string
+		lineageTag: 5604f766-692a-403f-bac2-047306e9db54
+		summarizeBy: none
+		sourceColumn: INDIRIZZO_POSTA_ELETTRONICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column INDIRIZZO_POSTA_PEC
+		dataType: string
+		lineageTag: 475fe7fd-e4f2-475d-a8a7-a37a4148b361
+		summarizeBy: none
+		sourceColumn: INDIRIZZO_POSTA_PEC
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_TIPO_CONTROPARTE
+		dataType: string
+		lineageTag: f7821aaa-ea1e-4967-a32d-106ad272765b
+		summarizeBy: none
+		sourceColumn: COD_TIPO_CONTROPARTE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_STATO_CONTROPARTE
+		dataType: string
+		lineageTag: 560553cc-7f59-4f50-8d8f-47d53cde724c
+		summarizeBy: none
+		sourceColumn: COD_STATO_CONTROPARTE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_TIPO_CLIENTE_MARKETING
+		dataType: string
+		lineageTag: 1ad022bf-1913-4356-a456-d48ea91c067a
+		summarizeBy: none
+		sourceColumn: COD_TIPO_CLIENTE_MARKETING
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_SPECIE_GIURIDICA
+		dataType: string
+		lineageTag: e15301fe-c4fe-41cf-a20e-7b69e37d8c42
+		summarizeBy: none
+		sourceColumn: COD_SPECIE_GIURIDICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_TIPO_SOCIO
+		dataType: string
+		lineageTag: ccdccb45-1c0d-4727-8bcf-a22508523673
+		summarizeBy: none
+		sourceColumn: COD_TIPO_SOCIO
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_MATRICOLA_DIPENDENTE
+		dataType: string
+		lineageTag: b5b61edd-813b-440f-8023-8c54f15d0d9a
+		summarizeBy: none
+		sourceColumn: COD_MATRICOLA_DIPENDENTE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_FILIALE_CASELLA_POSTALE
+		dataType: string
+		lineageTag: d8857571-f8cd-4ef5-a49d-a7acd838bbf9
+		summarizeBy: none
+		sourceColumn: COD_FILIALE_CASELLA_POSTALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column NUM_CASELLA_POSTALE
+		dataType: string
+		lineageTag: ca178816-51cb-45b4-a4ff-3204ca9f8109
+		summarizeBy: none
+		sourceColumn: NUM_CASELLA_POSTALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column FILIALE
+		dataType: double
+		formatString: 0
+		lineageTag: 424b3156-899d-416d-a77e-1218ac90c51d
+		summarizeBy: sum
+		sourceColumn: FILIALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_SAE
+		dataType: string
+		lineageTag: 876daf3d-c9c3-49e0-b182-9cc31f52ed4f
+		summarizeBy: none
+		sourceColumn: COD_SAE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_RAE
+		dataType: string
+		lineageTag: ddba431e-7bf2-4d18-b25e-1c4ac97e96e9
+		summarizeBy: none
+		sourceColumn: COD_RAE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_ATECO
+		dataType: string
+		lineageTag: 4d9a5552-8948-4356-a064-56e20aa79130
+		summarizeBy: none
+		sourceColumn: COD_ATECO
+
+		annotation SummarizationSetBy = Automatic
+
+	column COGNOME_CONTROPARTE
+		dataType: string
+		lineageTag: 1dfbeae4-9088-4eb9-b946-d5ed64f3f9ed
+		summarizeBy: none
+		sourceColumn: COGNOME_CONTROPARTE
+
+		annotation SummarizationSetBy = Automatic
+
+	column NOME_CONTROPARTE
+		dataType: string
+		lineageTag: 95f1409a-6e12-4abe-b535-5227a7d91538
+		summarizeBy: none
+		sourceColumn: NOME_CONTROPARTE
+
+		annotation SummarizationSetBy = Automatic
+
+	column INTESTAZ_ALTERNATIVA_CONTROP
+		dataType: string
+		lineageTag: 78e7a26a-219f-421a-9e8e-e0862f71e644
+		summarizeBy: none
+		sourceColumn: INTESTAZ_ALTERNATIVA_CONTROP
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_PAESE_RESIDENZA
+		dataType: string
+		lineageTag: 9a3eb6cd-fc75-4390-bd23-b7f475dbe9c8
+		summarizeBy: none
+		sourceColumn: COD_PAESE_RESIDENZA
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_NASCITA
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 5f5b23bb-1d40-4c09-bde3-62d4d1206ac9
+		summarizeBy: none
+		sourceColumn: DATA_NASCITA
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_DECESSO
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f4002203-a78d-4696-91c3-9e09998af070
+		summarizeBy: none
+		sourceColumn: DATA_DECESSO
+
+		annotation SummarizationSetBy = Automatic
+
+	column CODICE_FISCALE
+		dataType: string
+		lineageTag: 88e631b3-6f2a-457b-b5e8-487c668d9ab9
+		summarizeBy: none
+		sourceColumn: CODICE_FISCALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column CODICE_PARTITA_IVA
+		dataType: double
+		lineageTag: 799d9042-73be-4352-aaf3-d69a72471065
+		summarizeBy: sum
+		sourceColumn: CODICE_PARTITA_IVA
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column DATA_SCADENZA_DOCUM_IDENTITA
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: da682253-be31-4f83-ba06-bac952e3f816
+		summarizeBy: none
+		sourceColumn: DATA_SCADENZA_DOCUM_IDENTITA
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_PERSONA_ESPOSTA_POLITICAM
+		dataType: string
+		lineageTag: d95f61f8-3c1b-4ea2-b1f3-133a4487b134
+		summarizeBy: none
+		sourceColumn: FLAG_PERSONA_ESPOSTA_POLITICAM
+
+		annotation SummarizationSetBy = Automatic
+
+	column CAG_RISCHIO
+		dataType: string
+		lineageTag: 4d9b1764-0d4c-4e73-a3f0-4b1e6ad3699e
+		summarizeBy: none
+		sourceColumn: CAG_RISCHIO
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_GRADO_RISCHIO_CRC
+		dataType: string
+		lineageTag: 48ed44a5-92e6-4952-a94d-a937bf4d2979
+		summarizeBy: none
+		sourceColumn: COD_GRADO_RISCHIO_CRC
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_GRADO_RISCHIO
+		dataType: string
+		lineageTag: 2610835e-10ee-4a6a-92d4-18cdc2caf74a
+		summarizeBy: none
+		sourceColumn: COD_GRADO_RISCHIO
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_GRADO_RISCHIO_GLOBALE
+		dataType: string
+		lineageTag: 0362a4e3-2885-401b-ac12-6509ec1536e9
+		summarizeBy: none
+		sourceColumn: COD_GRADO_RISCHIO_GLOBALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_VALUTAZIONE_CASSA_CENTRALE
+		dataType: string
+		lineageTag: fa809af6-4a92-4bbc-bec0-e2de7c941a4d
+		summarizeBy: none
+		sourceColumn: COD_VALUTAZIONE_CASSA_CENTRALE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_CLASSE_RISCHIO_PEC
+		dataType: string
+		lineageTag: 5e8ac3f3-a3c7-4361-844f-495af9c18ad1
+		summarizeBy: none
+		sourceColumn: COD_CLASSE_RISCHIO_PEC
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_CLASSE_RISCHIO_PEF
+		dataType: string
+		lineageTag: de74b795-689e-4b62-b387-d7825994004d
+		summarizeBy: none
+		sourceColumn: COD_CLASSE_RISCHIO_PEF
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_PROFILO_RISCHIO_KYC
+		dataType: double
+		lineageTag: cf93359d-c456-41fb-8ad8-ac899fc79932
+		summarizeBy: sum
+		sourceColumn: COD_PROFILO_RISCHIO_KYC
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column COD_CLASSIFICAZIONE_CLIENTELA
+		dataType: string
+		lineageTag: fee00dbf-2bf1-4178-8e3e-f251091850e8
+		summarizeBy: none
+		sourceColumn: COD_CLASSIFICAZIONE_CLIENTELA
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_TIPOL_PARTE_CORRELATA
+		dataType: string
+		lineageTag: be8033d3-d3f9-465b-a750-4951476f51e0
+		summarizeBy: none
+		sourceColumn: COD_TIPOL_PARTE_CORRELATA
+
+		annotation SummarizationSetBy = Automatic
+
+	column CAG_GRUPPO_CCB
+		dataType: string
+		lineageTag: e739a470-7582-404c-af5e-85358d220419
+		summarizeBy: none
+		sourceColumn: CAG_GRUPPO_CCB
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_CITTADINANZA_1
+		dataType: string
+		lineageTag: 1d79d743-5354-448b-8a0d-3b68b36f0191
+		summarizeBy: none
+		sourceColumn: COD_CITTADINANZA_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_CITTADINANZA_2
+		dataType: string
+		lineageTag: a1eb43e3-c6a5-4d8d-88df-9ca2a806fb16
+		summarizeBy: none
+		sourceColumn: COD_CITTADINANZA_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_CITTADINANZA_3
+		dataType: string
+		lineageTag: e63a4744-3a91-40cb-9198-5a3975280337
+		summarizeBy: none
+		sourceColumn: COD_CITTADINANZA_3
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_CITTADINANZA_4
+		dataType: string
+		lineageTag: d218b790-32bf-48d1-b453-ef7e1a6b1422
+		summarizeBy: none
+		sourceColumn: COD_CITTADINANZA_4
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_CLASSE_RATING_CSD
+		dataType: string
+		lineageTag: 496800ae-b081-4f2a-ac9f-a951210efd82
+		summarizeBy: none
+		sourceColumn: COD_CLASSE_RATING_CSD
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_PROBABILITA_DEFAULT
+		dataType: string
+		lineageTag: 2e966d24-a93d-4e0a-b996-0a4718b0e15c
+		summarizeBy: none
+		sourceColumn: COD_PROBABILITA_DEFAULT
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_PLURIAFFIDATO_GBC
+		dataType: string
+		lineageTag: 54e3239b-7a98-436d-83ae-33b80c8b1a94
+		summarizeBy: none
+		sourceColumn: FLAG_PLURIAFFIDATO_GBC
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_GRADO_RISCHIO_GBC
+		dataType: string
+		lineageTag: e1efddfd-4d41-4547-8715-67cd7b155833
+		summarizeBy: none
+		sourceColumn: COD_GRADO_RISCHIO_GBC
+
+		annotation SummarizationSetBy = Automatic
+
+	column TITOLARE_RAPPORTI_CONTINUATIVI
+		dataType: string
+		lineageTag: 20a1aefb-6d4b-464e-a444-d7e666a0ce44
+		summarizeBy: none
+		sourceColumn: TITOLARE_RAPPORTI_CONTINUATIVI
+
+		annotation SummarizationSetBy = Automatic
+
+	column TITOLARE_EFFETTIVO
+		dataType: string
+		lineageTag: 1879865d-0281-4d2d-91ad-c7ade6121d72
+		summarizeBy: none
+		sourceColumn: TITOLARE_EFFETTIVO
+
+		annotation SummarizationSetBy = Automatic
+
+	column TIPO_INDIRIZZO_1
+		dataType: string
+		lineageTag: 60f2cf53-0ac5-4d97-997d-b6b60efde16a
+		summarizeBy: none
+		sourceColumn: TIPO_INDIRIZZO_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column INTESTAZIONE_POSTALE_1
+		dataType: string
+		lineageTag: 7d3f4aeb-c17a-470a-880f-6442e73a5fe3
+		summarizeBy: none
+		sourceColumn: INTESTAZIONE_POSTALE_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column INDIRIZZO_1
+		dataType: string
+		lineageTag: 25905d2b-9f0b-4c34-85aa-4c77a63c3f2b
+		summarizeBy: none
+		sourceColumn: INDIRIZZO_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column CAP_1
+		dataType: double
+		lineageTag: 3cada770-d6da-4a16-8660-1f4bb69ed6f3
+		summarizeBy: sum
+		sourceColumn: CAP_1
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column LOCALITA_1
+		dataType: string
+		lineageTag: aa4b00b2-c40b-4b00-9133-508cd8bb2e2c
+		summarizeBy: none
+		sourceColumn: LOCALITA_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column TIPO_INDIRIZZO_2
+		dataType: string
+		lineageTag: 9ac24e45-4ea5-4e51-8fe4-3ca21b444a65
+		summarizeBy: none
+		sourceColumn: TIPO_INDIRIZZO_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column INTESTAZIONE_POSTALE_2
+		dataType: string
+		lineageTag: de49daa8-24b7-40f2-9564-dbf39009d11a
+		summarizeBy: none
+		sourceColumn: INTESTAZIONE_POSTALE_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column INDIRIZZO_2
+		dataType: string
+		lineageTag: f9c8904d-03c3-4ec4-a2d5-f14e3fb47817
+		summarizeBy: none
+		sourceColumn: INDIRIZZO_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column CAP_2
+		dataType: double
+		lineageTag: 5c888889-559f-48e2-80a4-c98a79af4dd7
+		summarizeBy: sum
+		sourceColumn: CAP_2
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column LOCALITA_2
+		dataType: string
+		lineageTag: bd85ea88-a68e-4346-a1f8-359671b61031
+		summarizeBy: none
+		sourceColumn: LOCALITA_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_INVIO_ELETTRONICO
+		dataType: string
+		lineageTag: 83f23053-809e-4cfc-8543-9cebb3664191
+		summarizeBy: none
+		sourceColumn: FLAG_INVIO_ELETTRONICO
+
+		annotation SummarizationSetBy = Automatic
+
+	column NUMERO_TELEFONICO_PRIMARIO
+		dataType: string
+		lineageTag: f32eb558-34dd-40eb-8c30-5046663d8cfc
+		summarizeBy: none
+		sourceColumn: NUMERO_TELEFONICO_PRIMARIO
+
+		annotation SummarizationSetBy = Automatic
+
+	column NUMERO_TELEFONICO_SECONDARIO
+		dataType: string
+		lineageTag: 90737994-0529-47ab-b0e3-845f0cee91b7
+		summarizeBy: none
+		sourceColumn: NUMERO_TELEFONICO_SECONDARIO
+
+		annotation SummarizationSetBy = Automatic
+
+	column NUMERO_TELEFONICO_UFFICIO
+		dataType: string
+		lineageTag: 0742ac4d-70c4-48a8-8888-fb53ffb8e6c0
+		summarizeBy: none
+		sourceColumn: NUMERO_TELEFONICO_UFFICIO
+
+		annotation SummarizationSetBy = Automatic
+
+	column FORMA_TECNICA
+		dataType: string
+		lineageTag: b7d223d5-18e4-4fca-8ea4-6c0e738c4918
+		summarizeBy: none
+		sourceColumn: FORMA_TECNICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_ADESIONE_FEA_GRAFOMETRICA
+		dataType: string
+		lineageTag: 35f9e3fa-bd85-43f0-9dfa-7f7f3285cb05
+		summarizeBy: none
+		sourceColumn: FLAG_ADESIONE_FEA_GRAFOMETRICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_REVOCA_FEA_GRAFOMETRICA
+		dataType: string
+		lineageTag: 25d5a434-cea9-4144-a648-a59459a5667d
+		summarizeBy: none
+		sourceColumn: FLAG_REVOCA_FEA_GRAFOMETRICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_ADESIONE_FEA_REMOTA
+		dataType: string
+		lineageTag: 9bc6c120-e5d5-4e1e-aa65-76fa0620321e
+		summarizeBy: none
+		sourceColumn: FLAG_ADESIONE_FEA_REMOTA
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_ADESIONE_FEA_GRAFOMETRICA
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 36edb0e8-1f60-4c3c-a892-0a1fd86fa95b
+		summarizeBy: none
+		sourceColumn: DATA_ADESIONE_FEA_GRAFOMETRICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_REVOCA_FEA_GRAFOMETRICA
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3cab1fbd-ac05-452e-bcfa-323e4b2833e3
+		summarizeBy: none
+		sourceColumn: DATA_REVOCA_FEA_GRAFOMETRICA
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_APERTURA
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 3bfb2f34-4327-481d-8f0b-3615fd2c1b92
+		summarizeBy: none
+		sourceColumn: DATA_APERTURA
+
+		annotation SummarizationSetBy = Automatic
+
+	column DATA_ESTINZIONE
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 5e71bcfd-87f0-4b19-bd3d-0be4a519e811
+		summarizeBy: none
+		sourceColumn: DATA_ESTINZIONE
+
+		annotation SummarizationSetBy = Automatic
+
+	column COD_STATO_RAPPORTO
+		dataType: string
+		lineageTag: 10ce4fe1-5462-4a0f-b8c2-0453c12ca244
+		summarizeBy: none
+		sourceColumn: COD_STATO_RAPPORTO
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_FATCA
+		dataType: string
+		lineageTag: 7cffdc20-8924-4bc3-94d3-7fd9e2ca0f21
+		summarizeBy: none
+		sourceColumn: FLAG_FATCA
+
+		annotation SummarizationSetBy = Automatic
+
+	column FLAG_LEGAME_ATTIVO
+		dataType: string
+		lineageTag: d83331fe-cbcb-4206-87da-1416e9d7acd0
+		summarizeBy: none
+		sourceColumn: FLAG_LEGAME_ATTIVO
+
+		annotation SummarizationSetBy = Automatic
+
+	column FILIALE_RAPPORTO
+		dataType: string
+		lineageTag: 9d978985-a91a-4e3a-803c-44771958be02
+		summarizeBy: none
+		sourceColumn: FILIALE_RAPPORTO
+
+		annotation SummarizationSetBy = Automatic
+
+	partition RAPPTBPRECAPITICLIENTELA = m
+		mode: import
+		source =
+				let
+				    Origine = PowerPlatform.Dataflows(null),
+				    Workspaces = Origine{[Id="Workspaces"]}[Data],
+				    #"da1bdaf9-951a-4a64-bc31-bae281de58c5" = Workspaces{[workspaceId=ws_id]}[Data],
+				    #"59a06416-bbc9-473f-ac48-a3dc0c979c88" = #"da1bdaf9-951a-4a64-bc31-bae281de58c5"{[dataflowId=df_id_rec]}[Data],
+				    RAPPTBPRECAPITICLIENTELA_ = #"59a06416-bbc9-473f-ac48-a3dc0c979c88"{[entity="RAPPTBPRECAPITICLIENTELA",version=""]}[Data]
+				in
+				    RAPPTBPRECAPITICLIENTELA_
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

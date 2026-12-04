@@ -1,0 +1,116 @@
+trigger:
+  branches:
+    include:
+      - main
+
+# Disabilita i trigger PR impliciti per evitare doppie esecuzioni se usi le Branch Policies
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  - group: tenant-info
+
+pool:
+  #name: "agent-pool-collaudo"
+  name: "local-docker"
+
+stages:
+
+  # =========================================================================
+  # FASE 1: TEST PER LE PULL REQUEST (Eseguito solo su trigger PR)
+  # =========================================================================
+  - stage: PR_Validation
+    displayName: 'PR Validation & Testing'
+    condition: eq(variables['Build.Reason'], 'PullRequest')
+    jobs:
+      - job: Run_PowerBI_Tests
+        displayName: 'Run PowerBI Best Practice Rules'
+        steps:
+          - checkout: self
+          - script: |
+              set -euo pipefail
+              python3 -m pip install -r ".ado/deployment/requirements.txt"
+              python3 -m py_compile ".ado/deployment/deploy.py"
+              python3 ".ado/deployment/test_deploy.py"
+            workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+            displayName: 'Validate deployment tooling'
+
+  # =========================================================================
+  # FASE 2: DEPLOY IN TEST (Disponibile solo su PR, richiede approvazione)
+  # =========================================================================
+  - stage: Deploy_To_TEST
+    displayName: 'Deploy to TEST Environment'
+    dependsOn: PR_Validation
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - deployment: DeployTestJob
+        displayName: 'Publish to PowerBI TEST Workspace'
+        # Associa il job ad un ambiente Azure DevOps per abilitare l'approvazione manuale
+        environment: 'PowerBI-TEST-Environment'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - script: |
+                    set -euo pipefail
+                    python3 -m pip install -r ".ado/deployment/requirements.txt"
+                    python3 ".ado/deployment/deploy.py" DS-T
+                    python3 ".ado/deployment/deploy.py" RP-T
+                  workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+                  displayName: 'Deploy semantic model and report to TEST'
+                  env:
+                    TENANT_ID: $(TENANT_ID)
+                    CLIENT_ID: $(CLIENT_ID)
+                    CLIENT_SECRET: $(CLIENT_SECRET)
+
+  # =========================================================================
+  # FASE 3: CONTROLLI POST-MERGE (Eseguito solo su unione su branch MAIN)
+  # =========================================================================
+  - stage: Main_Branch_Checks
+    displayName: 'Main Branch Checks'
+    dependsOn: []
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: Production_Sanity_Checks
+        displayName: 'Run Production Sanity Checks'
+        steps:
+          - checkout: self
+          - script: |
+              set -euo pipefail
+              python3 -m pip install -r ".ado/deployment/requirements.txt"
+              python3 -m py_compile ".ado/deployment/deploy.py"
+              python3 ".ado/deployment/test_deploy.py"
+            workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+            displayName: 'Validate production deployment tooling'
+
+  # =========================================================================
+  # FASE 4: DEPLOY IN PROD (Eseguito solo dopo i controlli su MAIN, richiede approvazione)
+  # =========================================================================
+  - stage: Deploy_To_PROD
+    displayName: 'Deploy to PROD Environment'
+    dependsOn: Main_Branch_Checks
+    condition: succeeded()
+    jobs:
+      - deployment: DeployProdJob
+        displayName: 'Publish to PowerBI PROD Workspace'
+        # Associa il job ad un secondo ambiente dedicato alle approvazioni di produzione
+        environment: 'PowerBI-PROD-Environment'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - script: |
+                    set -euo pipefail
+                    python3 -m pip install -r ".ado/deployment/requirements.txt"
+                    python3 ".ado/deployment/deploy.py" DS-P
+                    python3 ".ado/deployment/deploy.py" RP-P
+                  workingDirectory: '$(Build.SourcesDirectory)/Template/Anagrafica Cliente PEP'
+                  displayName: 'Deploy semantic model and report to PROD'
+                  env:
+                    TENANT_ID: $(TENANT_ID)
+                    CLIENT_ID: $(CLIENT_ID)
+                    CLIENT_SECRET: $(CLIENT_SECRET)

@@ -1,0 +1,25 @@
+model Model
+	culture: it-IT
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: it-IT
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["RAPPTBPRECAPITICLIENTELA","CMNVW_ANAGRAFICABANCHESOCIETA","RLS Centralizzata","DIM_CALENDARIO","ws_id","df_id_rec","df_id_ana","df_id_cal","df_id_rls","Data ultimo aggiornamento"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table RAPPTBPRECAPITICLIENTELA
+ref table CMNVW_ANAGRAFICABANCHESOCIETA
+ref table 'RLS Centralizzata'
+ref table DIM_CALENDARIO
+ref table 'Data ultimo aggiornamento'
+
+ref role ABI
+ref role ALL
+
+ref cultureInfo it-IT
+

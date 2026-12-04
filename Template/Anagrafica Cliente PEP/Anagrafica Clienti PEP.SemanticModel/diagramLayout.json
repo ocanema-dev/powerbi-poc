@@ -1,0 +1,74 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 334,
+            "y": -25
+          },
+          "nodeIndex": "CMNVW_ANAGRAFICABANCHESOCIETA",
+          "nodeLineageTag": "b76bbf82-95ba-4309-8d90-eafcef29447d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50.107453847973716,
+            "y": 400.84920218314528
+          },
+          "nodeIndex": "DIM_CALENDARIO",
+          "nodeLineageTag": "753b2d8a-edcc-4219-be51-54dc8327011f",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": -25
+          },
+          "nodeIndex": "RAPPTBPRECAPITICLIENTELA",
+          "nodeLineageTag": "5e72d897-8d1f-4629-838c-ca9ed3497d97",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 691.10134488480742,
+            "y": 119.68253932027351
+          },
+          "nodeIndex": "RLS Centralizzata",
+          "nodeLineageTag": "bbfd649e-5603-4448-8845-5d6efe5be0fd",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Tutte le tabelle",
+      "zoomValue": 79.553182037699813,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Tutte le tabelle",
+  "defaultDiagram": "Tutte le tabelle"
+}
