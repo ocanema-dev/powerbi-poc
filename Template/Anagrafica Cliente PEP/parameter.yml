@@ -1,7 +1,0 @@
-key_value_replace:
-  - find_key: $.datasetReference.byConnection.connectionString
-    replace_value:
-      _ALL_: "semanticmodelid=$ENV:SEMANTIC_MODEL_ID"
-    item_type: Report
-    item_name: "Anagrafica Clienti PEP"
-    file_path: "**/definition.pbir"
