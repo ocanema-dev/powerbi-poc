@@ -19,12 +19,17 @@ class FakeFabricGateway:
     """In-memory stand-in for Fabric/Power BI. Workspaces are registered by name."""
 
     workspaces: dict[str, str] = field(default_factory=dict)
+    semantic_models: dict[tuple[str, str], str] = field(default_factory=dict)
+    """Semantic model ids keyed by (workspace id, display name), as they exist in the service."""
     publishes: list[PublishCall] = field(default_factory=list)
 
     def resolve_workspace_id(self, name: str) -> str:
         if name not in self.workspaces:
             raise LookupError(f"workspace not found: {name}")
         return self.workspaces[name]
+
+    def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
+        return self.semantic_models.get((workspace_id, name))
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
         staged = {
