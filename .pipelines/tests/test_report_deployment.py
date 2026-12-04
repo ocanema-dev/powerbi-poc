@@ -3,25 +3,19 @@ import json
 import pytest
 
 from deploy import DeployedItem, run_deployment
-from fakes import FakeFabricGateway
+from fakes import template_gateway
 
 PROJECT = ("Template", "Anagrafica Cliente PEP")
 MODEL = "Anagrafica Clienti PEP"
 REPORT = "Anagrafica Clienti PEP"
 
 
-def _gateway() -> FakeFabricGateway:
-    return FakeFabricGateway(
-        workspaces={"DS-T TEMPLATE": "ds-t-template-id", "RP-T TEMPLATE": "rp-t-template-id"},
-        semantic_models={("ds-t-template-id", MODEL): "11111111-2222-3333-4444-555555555555"},
-    )
-
 
 def test_report_is_published_to_the_report_workspace_bound_by_connection_to_the_model_in_the_data_workspace(repo):
     repo.add_semantic_model(*PROJECT, MODEL)
     repo.add_report(*PROJECT, REPORT, MODEL)
     repo.commit()
-    gateway = _gateway()
+    gateway = template_gateway()
 
     run_deployment("TEST", repo.root, gateway)
 
@@ -42,7 +36,7 @@ def test_model_is_published_before_its_report_and_the_report_is_staged_without_t
     repo.add_semantic_model(*PROJECT, MODEL)
     repo.add_report(*PROJECT, REPORT, MODEL)
     repo.commit()
-    gateway = _gateway()
+    gateway = template_gateway()
 
     run_deployment("TEST", repo.root, gateway)
 
@@ -57,7 +51,7 @@ def test_a_report_whose_model_is_missing_from_the_data_workspace_fails_clearly_a
     repo.add_semantic_model(*PROJECT, MODEL)
     repo.add_report(*PROJECT, REPORT, MODEL)
     repo.commit()
-    gateway = _gateway()
+    gateway = template_gateway()
     gateway.semantic_models.clear()
 
     with pytest.raises(LookupError, match="'Anagrafica Clienti PEP'.*'DS-T TEMPLATE'"):
@@ -71,7 +65,7 @@ def test_the_committed_report_keeps_its_local_by_path_reference(repo):
     repo.add_report(*PROJECT, REPORT, MODEL)
     repo.commit()
 
-    run_deployment("TEST", repo.root, _gateway())
+    run_deployment("TEST", repo.root, template_gateway())
 
     committed = json.loads((repo.root / "Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/definition.pbir").read_text())
     assert committed["datasetReference"] == {"byPath": {"path": "../Anagrafica Clienti PEP.SemanticModel"}}
@@ -83,6 +77,30 @@ def test_the_deployment_report_lists_the_report_in_its_report_workspace(repo):
     repo.add_report(*PROJECT, REPORT, MODEL)
     repo.commit()
 
-    report = run_deployment("TEST", repo.root, _gateway())
+    report = run_deployment("TEST", repo.root, template_gateway())
 
     assert DeployedItem("Template", "Anagrafica Cliente PEP", REPORT, "Report", "RP-T TEMPLATE") in report.deployed
+
+
+def test_a_committed_report_without_a_local_by_path_reference_fails_clearly_and_is_not_published(repo):
+    repo.add_semantic_model(*PROJECT, MODEL)
+    repo.write(
+        "Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/definition.pbir",
+        json.dumps({"version": "4.0", "datasetReference": {"byConnection": {"connectionString": "Data Source=..."}}}),
+    )
+    repo.write("Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/.platform", "{}")
+    repo.commit()
+    gateway = template_gateway()
+
+    with pytest.raises(ValueError, match="'Anagrafica Clienti PEP.Report'.*byPath"):
+        run_deployment("TEST", repo.root, gateway)
+
+    assert all(call.item_types != ("Report",) for call in gateway.publishes)
+
+
+def test_a_report_whose_by_path_target_is_not_a_semantic_model_in_the_repo_fails_clearly(repo):
+    repo.add_report(*PROJECT, REPORT, "Does Not Exist")
+    repo.commit()
+
+    with pytest.raises(ValueError, match="'Anagrafica Clienti PEP.Report'.*Does Not Exist.SemanticModel"):
+        run_deployment("TEST", repo.root, template_gateway())
