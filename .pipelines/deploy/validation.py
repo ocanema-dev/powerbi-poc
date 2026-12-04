@@ -11,8 +11,10 @@ from deploy.orchestrator import ENVIRONMENTS
 from deploy.projects import (
     PARAMETER_FILE,
     Project,
+    ProjectSettings,
     binding_problems,
     discover_projects,
+    load_settings,
     referenced_model_name,
     staging,
 )
@@ -37,9 +39,10 @@ class ValidationReport:
 def validate_repository(repo_root: Path) -> ValidationReport:
     """Check every Project without deploying anything or contacting the service (for PR validation).
 
-    Reports must reference their semantic model with a local byPath, and every parameter.yml must pass fabric-cicd's
-    parameter validation for each environment and bind every semantic model for each environment. Unfilled
-    placeholders are allowed here: the deployment refuses them for the environment being deployed.
+    Reports must reference their semantic model with a local byPath; every deployment.yml must be valid; every
+    parameter.yml must pass fabric-cicd's parameter validation for each environment and, unless the Project disables
+    binding and refresh, bind every semantic model for each environment. Unfilled placeholders are allowed here:
+    the deployment refuses them for the environment being deployed.
     """
     report = ValidationReport()
     try:
@@ -53,18 +56,26 @@ def validate_repository(repo_root: Path) -> ValidationReport:
                 referenced_model_name(item)
             except ValueError as error:
                 report.problems.append(Problem(_relative(item / "definition.pbir", repo_root), str(error)))
+        try:
+            settings = load_settings(project)
+        except ValueError as error:
+            assert project.settings_file is not None  # defaults never fail
+            report.problems.append(Problem(_relative(project.settings_file, repo_root), str(error)))
+            settings = ProjectSettings()
         if project.parameter_file:
-            report.problems.extend(_parameter_problems(project, project.parameter_file, repo_root))
+            report.problems.extend(
+                _parameter_problems(project, project.parameter_file, repo_root, settings.bind_and_refresh)
+            )
     return report
 
 
-def _parameter_problems(project: Project, parameter_file: Path, repo_root: Path) -> list[Problem]:
+def _parameter_problems(project: Project, parameter_file: Path, repo_root: Path, bind: bool) -> list[Problem]:
     path = _relative(parameter_file, repo_root)
     messages: list[str] = []
     for env in ENVIRONMENTS:
         errors = _fabric_cicd_errors(project, parameter_file, env)
         messages += [f"fabric-cicd parameter validation failed for {env}: {error}" for error in errors]
-    if not messages:  # only a file fabric-cicd accepts is safe to inspect further
+    if not messages and bind:  # only a file fabric-cicd accepts is safe to inspect further
         parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}
         for env in ENVIRONMENTS:
             messages += binding_problems(parameters, project.semantic_models, env)

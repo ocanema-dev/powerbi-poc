@@ -18,13 +18,16 @@ from deploy.projects import (
     PARAMETER_FILE,
     REPORT,
     SEMANTIC_MODEL,
+    SETTINGS_FILE,
     Project,
     discover_projects,
     display_name,
     has_hidden_folder,
     binding_problems,
+    load_settings,
     referenced_model_name,
     staging,
+    without_binding,
 )
 
 _ENV_CODES = {"TEST": "T", "PROD": "P"}
@@ -137,13 +140,13 @@ def run_deployment(
 
     def publish(outcome: ProjectOutcome, items: tuple[Path, ...], item_type: str, target: Workspace,
                 prepare: Callable[[Path, Path], None] | None = None,
-                parameter_file: Path | None = None) -> list[DeployedItem]:
+                parameters: str | None = None) -> list[DeployedItem]:
         if not items:
             return []
         names = [display_name(item) for item in items]  # fail on malformed metadata before publishing anything
         with staging() as staged_dir:
-            if parameter_file:
-                shutil.copy2(parameter_file, staged_dir / PARAMETER_FILE)
+            if parameters is not None:
+                (staged_dir / PARAMETER_FILE).write_text(parameters, encoding="utf-8")
             for item in items:
                 shutil.copytree(item, staged_dir / item.name)
                 if prepare:
@@ -154,19 +157,28 @@ def run_deployment(
         return published
 
     def check(project: Project) -> None:
+        settings = load_settings(project)
         if project.parameter_file and project.semantic_models:
-            _check_parameter_file(project.parameter_file, project.semantic_models, env)
+            _check_parameter_file(project.parameter_file, project.semantic_models, env, settings.bind_and_refresh)
         workspace("DS", project.area)
         if project.reports:
             workspace("RP", project.area)
 
     def deploy(project: Project, outcome: ProjectOutcome) -> None:
+        settings = load_settings(project)
         data_workspace = workspace("DS", project.area)
         models = publish(
-            outcome, project.semantic_models, SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file
+            outcome,
+            project.semantic_models,
+            SEMANTIC_MODEL,
+            data_workspace,
+            parameters=_staged_parameters(project.parameter_file, settings.bind_and_refresh),
         )
         for model in models:
-            _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
+            if settings.bind_and_refresh:
+                _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
+            else:
+                model.refresh = "Disabled"
         if project.reports:
             report_workspace = workspace("RP", project.area)
             reports = publish(
@@ -266,12 +278,24 @@ def _duration(seconds: int) -> str:
     return f"{minutes} minutes" if not rest else f"{seconds} seconds"
 
 
-def _check_parameter_file(parameter_file: Path, semantic_models: tuple[Path, ...], env: str) -> None:
+def _check_parameter_file(parameter_file: Path, semantic_models: tuple[Path, ...], env: str, bind: bool) -> None:
     parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}
+    if not bind:
+        parameters = without_binding(parameters)
     _reject_unfilled_placeholders(parameters, parameter_file, env)
     problems = binding_problems(parameters, semantic_models, env)
     if problems:
         raise ValueError("; ".join(problems))
+
+
+def _staged_parameters(parameter_file: Path | None, bind: bool) -> str | None:
+    """The parameter.yml content to publish with: verbatim, or without semantic_model_binding when disabled."""
+    if parameter_file is None:
+        return None
+    text = parameter_file.read_text(encoding="utf-8")
+    if bind:
+        return text
+    return yaml.safe_dump(without_binding(yaml.safe_load(text) or {}), sort_keys=False, allow_unicode=True)
 
 
 def _reject_unfilled_placeholders(parameters: Any, parameter_file: Path, env: str) -> None:
@@ -323,7 +347,8 @@ def _owned_by(project: Project, projects: list[Project], changed: list[PurePosix
 def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Project:
     """Narrow a Project to the items touched by the change set.
 
-    A change inside an item folder selects that item; the Project's parameter file selects its semantic models;
+    A change inside an item folder selects that item; the Project's parameter or settings file selects its semantic
+    models;
     any other file of the Project selects the whole Project. Hidden folders, and hidden files at the Project root,
     never select anything.
     """
@@ -338,7 +363,7 @@ def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Proje
             models.add(first)
         elif first.endswith(f".{REPORT}"):
             reports.add(first)
-        elif first == PARAMETER_FILE:
+        elif first in (PARAMETER_FILE, SETTINGS_FILE):
             models.update(m.name for m in project.semantic_models)
         else:
             models.update(m.name for m in project.semantic_models)

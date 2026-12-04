@@ -136,3 +136,26 @@ def test_problems_are_reported_for_every_environment_without_duplicates(repo):
     messages = [p.message for p in result.problems]
     assert len(messages) == len(set(messages))
     assert any("not a valid GUID" in m for m in messages)
+
+
+SETTINGS_FILE = "Template/Anagrafica Cliente PEP/deployment.yml"
+
+
+def test_an_invalid_settings_file_fails_with_a_message_naming_the_file(repo):
+    _valid_project(repo)
+    repo.write(SETTINGS_FILE, "bind_and_refresh: maybe\n")
+
+    result = validate_repository(repo.root)
+
+    assert [p.path for p in result.problems] == [SETTINGS_FILE]
+    assert "bind_and_refresh must be true or false" in result.problems[0].message
+
+
+def test_with_binding_disabled_models_need_no_connection(repo):
+    _valid_project(repo)
+    repo.write(SETTINGS_FILE, "bind_and_refresh: false\n")
+    repo.write(PARAMETER_FILE, VALID_PARAMETERS.replace('        PROD: "00000000-0000-0000-0000-000000000000"\n', ""))
+
+    result = validate_repository(repo.root)
+
+    assert result.problems == []
