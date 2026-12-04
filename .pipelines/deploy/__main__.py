@@ -3,12 +3,12 @@ import os
 import sys
 from pathlib import Path
 
-from deploy.orchestrator import run_deployment
+from deploy.orchestrator import ENVIRONMENTS, run_deployment
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Deploy PBIP projects to Power BI Service with fabric-cicd")
-    parser.add_argument("--env", required=True, choices=["TEST", "PROD"])
+    parser.add_argument("--env", required=True, choices=ENVIRONMENTS)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     args = parser.parse_args(argv)
 
