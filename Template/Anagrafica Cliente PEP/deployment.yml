@@ -1,0 +1,4 @@
+# Pipeline settings for this Project (see .pipelines/README.md, "Project settings").
+# Connection binding and refresh are disabled until the TEST/PROD connection ids are known (#10):
+# models are published without semantic_model_binding and must be bound/refreshed in the service by hand.
+bind_and_refresh: false
