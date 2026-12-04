@@ -22,6 +22,7 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   - Only the **last commit** is considered: when a push contains several commits, or a previous run failed, earlier
     changes are not redeployed. Run the pipeline manually with **deployAll** to deploy every Project in that case,
     after a force-push, or to recover from drift.
+    Diffing against the last successful deployment instead is tracked in #11.
   - Deleting or renaming an item, Project or Area does not remove the old item from the service; delete it there by hand.
   - The checkout needs full history (`fetchDepth: 0`); a shallow clone fails the run instead of deploying everything.
 - **Report binding**: in git, reports keep `byPath` to their local semantic model so Power BI Desktop keeps working.
