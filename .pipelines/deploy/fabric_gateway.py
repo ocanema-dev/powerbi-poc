@@ -38,19 +38,19 @@ class RestFabricGateway:
         return None
 
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
-        # A model created moments ago by fabric-cicd may take a few seconds to show up in the listing.
-        for attempt in range(self._lookup_attempts):
-            for model in self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/semanticModels"):
-                if model["displayName"] == name:
-                    return str(model["id"])
-            if attempt < self._lookup_attempts - 1:
-                time.sleep(self._lookup_delay_seconds)
-        return None
+        return self._find_item_id(f"{FABRIC_API}/workspaces/{workspace_id}/semanticModels", name)
 
     def find_report_id(self, workspace_id: str, name: str) -> str | None:
-        for report in self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/reports"):
-            if report["displayName"] == name:
-                return str(report["id"])
+        return self._find_item_id(f"{FABRIC_API}/workspaces/{workspace_id}/reports", name)
+
+    def _find_item_id(self, list_url: str, name: str) -> str | None:
+        # An item created moments ago by fabric-cicd may take a few seconds to show up in the listing.
+        for attempt in range(self._lookup_attempts):
+            for item in self._get_paged(list_url):
+                if item["displayName"] == name:
+                    return str(item["id"])
+            if attempt < self._lookup_attempts - 1:
+                time.sleep(self._lookup_delay_seconds)
         return None
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:

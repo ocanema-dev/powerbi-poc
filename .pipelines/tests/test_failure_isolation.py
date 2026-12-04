@@ -1,6 +1,6 @@
 from deploy import run_deployment
 from deploy.gateway import RefreshResult
-from fakes import FakeFabricGateway
+from fakes import FakeFabricGateway, assert_failed
 
 
 def _two_projects(repo) -> FakeFabricGateway:
@@ -18,6 +18,12 @@ def _two_projects(repo) -> FakeFabricGateway:
         },
         semantic_models={("ds-t-template-id", "Anagrafica Clienti PEP"): "pep-id", ("ds-t-finance-id", "Bilancio"): "bil-id"},
     )
+
+
+def _table_rows(table: str) -> list[str]:
+    """The data rows of the summary table (after header and separator, before the error list)."""
+    lines = table.splitlines()[2:]
+    return lines[: lines.index("")] if "" in lines else lines
 
 
 def test_a_failing_project_does_not_stop_the_others_and_marks_the_run_failed(repo):
@@ -59,9 +65,10 @@ def test_the_summary_table_shows_every_project_item_and_outcome(repo):
 
     lines = table.splitlines()
     assert [cell.strip() for cell in lines[0].split(" | ")] == ["Project", "Item", "Type", "Workspace", "Id", "Refresh", "Result"]
-    rows = [[cell.strip() for cell in line.split(" | ")] for line in lines[2:]]
+    rows = [[cell.strip() for cell in line.split(" | ")] for line in _table_rows(table)]
     assert ["Finance/Bilancio", "Bilancio", "SemanticModel", "DS-T FINANCE", "bil-id", "Failed"] == rows[0][:6]
-    assert rows[0][6].startswith("FAILED: ") and "Credentials are missing" in rows[0][6]
+    assert rows[0][6] == "FAILED (see below)"
+    assert "Finance/Bilancio: Refresh of semantic model 'Bilancio' in workspace 'DS-T FINANCE' failed: Credentials are missing" in table
     assert [row[:3] + row[5:] for row in rows[1:]] == [
         ["Template/Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "SemanticModel", "Completed", "OK"],
         ["Template/Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "Report", "-", "OK"],
@@ -74,5 +81,55 @@ def test_a_project_that_fails_its_checks_is_listed_without_items(repo):
 
     summary = run_deployment("TEST", repo.root, gateway)
 
-    rows = [line for line in summary.to_table().splitlines() if line.startswith("Finance/Bilancio")]
-    assert len(rows) == 1 and "FAILED: Workspace 'RP-T FINANCE' was not found" in rows[0]
+    table = summary.to_table()
+    rows = [line for line in _table_rows(table) if line.startswith("Finance/Bilancio")]
+    assert len(rows) == 1 and rows[0].rstrip().endswith("FAILED (see below)")
+    assert "Finance/Bilancio: Workspace 'RP-T FINANCE' was not found" in table
+
+
+def test_long_multi_line_errors_stay_out_of_the_table_rows_and_are_listed_in_full_below_it(repo):
+    gateway = _two_projects(repo)
+    service_error = '{"error": {"code": "DMTS_DatasourceHasNoCredentialError",\n  "details": "' + "x" * 300 + '"}}'
+    gateway.refresh_results["bil-id"] = RefreshResult("Failed", service_error)
+
+    table = run_deployment("TEST", repo.root, gateway).to_table()
+
+    rows = [line for line in _table_rows(table) if line.startswith("Finance/Bilancio")]
+    assert len(rows) == 1 and len(rows[0]) < 250
+    assert rows[0].rstrip().endswith("FAILED (see below)")
+    assert table.endswith(f"Finance/Bilancio: Refresh of semantic model 'Bilancio' in workspace 'DS-T FINANCE' failed: {service_error}")
+
+
+def test_a_project_that_fails_its_checks_shows_both_target_workspaces(repo):
+    gateway = _two_projects(repo)
+    del gateway.workspaces["RP-T FINANCE"]
+
+    table = run_deployment("TEST", repo.root, gateway).to_table()
+
+    row = next(line for line in _table_rows(table) if line.startswith("Finance/Bilancio"))
+    assert "DS-T FINANCE, RP-T FINANCE" in row
+
+
+def test_an_item_with_a_malformed_platform_file_fails_its_project_before_that_item_is_published(repo):
+    gateway = _two_projects(repo)
+    repo.write("Finance/Bilancio/Bilancio.Report/.platform", "{}")
+    repo.commit("break report metadata")
+
+    summary = run_deployment("TEST", repo.root, gateway, deploy_all=True)
+
+    assert_failed(summary, r"'Bilancio\.Report/\.platform' has no metadata\.displayName")
+    assert "rp-t-finance-id" not in {call.workspace_id for call in gateway.publishes}
+
+
+def test_an_unexpected_error_keeps_its_type_in_the_project_error(repo):
+    gateway = _two_projects(repo)
+
+    def broken_refresh(workspace_id: str, model_id: str, timeout_seconds: int) -> RefreshResult:
+        raise KeyError("value")
+
+    gateway.refresh_semantic_model = broken_refresh  # type: ignore[method-assign]
+
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    assert not summary.succeeded
+    assert all((p.error or "").startswith("KeyError: ") for p in summary.projects)
