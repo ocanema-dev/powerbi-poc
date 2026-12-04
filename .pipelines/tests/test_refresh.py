@@ -1,7 +1,7 @@
 import pytest
 
 from deploy import run_deployment
-from fakes import RefreshCall, template_gateway
+from fakes import RefreshCall, assert_failed, template_gateway
 from deploy.gateway import RefreshResult
 
 PROJECT = ("Template", "Anagrafica Cliente PEP")
@@ -28,8 +28,9 @@ def test_a_failed_refresh_fails_the_deployment_with_the_service_error_and_the_re
     gateway = template_gateway(MODEL_ID)
     gateway.refresh_results[MODEL_ID] = RefreshResult("Failed", "Credentials are missing for the data source")
 
-    with pytest.raises(RuntimeError, match="'Anagrafica Clienti PEP'.*'DS-T TEMPLATE' failed: Credentials are missing"):
-        run_deployment("TEST", repo.root, gateway)
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    assert_failed(summary, "'Anagrafica Clienti PEP'.*'DS-T TEMPLATE' failed: Credentials are missing")
 
     assert all(call.item_types != ("Report",) for call in gateway.publishes)
 
@@ -40,8 +41,9 @@ def test_a_refresh_that_does_not_finish_in_time_fails_the_deployment(repo):
     gateway = template_gateway(MODEL_ID)
     gateway.refresh_results[MODEL_ID] = RefreshResult("TimedOut")
 
-    with pytest.raises(RuntimeError, match="'Anagrafica Clienti PEP'.*did not finish within 15 minutes"):
-        run_deployment("TEST", repo.root, gateway, refresh_timeout_seconds=15 * 60)
+    summary = run_deployment("TEST", repo.root, gateway, refresh_timeout_seconds=15 * 60)
+
+    assert_failed(summary, "'Anagrafica Clienti PEP'.*did not finish within 15 minutes")
 
     assert gateway.refreshes[0].timeout_seconds == 900
 

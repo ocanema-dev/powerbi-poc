@@ -108,13 +108,15 @@ def test_the_deployment_report_lists_each_deployed_semantic_model_and_its_worksp
     report = run_deployment("TEST", repo.root, gateway)
 
     assert sorted(report.deployed, key=lambda item: item.area) == [
-        DeployedItem(area="Finance", project="Bilancio", name="Bilancio", item_type="SemanticModel", workspace="DS-T FINANCE"),
+        DeployedItem("Finance", "Bilancio", "Bilancio", "SemanticModel", "DS-T FINANCE", id="Bilancio id", refresh="Completed"),
         DeployedItem(
             area="Template",
             project="Anagrafica Cliente PEP",
             name="Anagrafica Clienti PEP",
             item_type="SemanticModel",
             workspace="DS-T TEMPLATE",
+            id="Anagrafica Clienti PEP id",
+            refresh="Completed",
         ),
     ]
 
