@@ -1,7 +1,7 @@
 import json
 import shutil
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -9,7 +9,8 @@ from pathlib import Path
 from deploy.gateway import FabricGateway
 
 _ENV_CODES = {"TEST": "T"}
-_ITEM_SUFFIXES = (".SemanticModel", ".Report")
+_SEMANTIC_MODEL = "SemanticModel"
+_REPORT = "Report"
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,12 @@ class Project:
     name: str
     semantic_models: tuple[Path, ...]
     reports: tuple[Path, ...]
+
+
+@dataclass(frozen=True)
+class Workspace:
+    name: str
+    id: str
 
 
 @dataclass(frozen=True)
@@ -36,58 +43,79 @@ class DeploymentReport:
 
 def run_deployment(env: str, repo_root: Path, gateway: FabricGateway) -> DeploymentReport:
     env_code = _ENV_CODES[env]
-    report = DeploymentReport()
-    workspace_ids: dict[str, str] = {}
+    summary = DeploymentReport()
+    resolved: dict[str, Workspace] = {}
 
-    def workspace_id(name: str) -> str:
-        if name not in workspace_ids:
-            workspace_ids[name] = gateway.resolve_workspace_id(name)
-        return workspace_ids[name]
+    def workspace(prefix: str, area: str) -> Workspace:
+        name = f"{prefix}-{env_code} {area.upper()}"
+        if name not in resolved:
+            resolved[name] = Workspace(name, gateway.resolve_workspace_id(name))
+        return resolved[name]
+
+    def publish(project: Project, items: tuple[Path, ...], item_type: str, target: Workspace,
+                prepare: Callable[[Path, Path], None] | None = None) -> None:
+        if not items:
+            return
+        with _staging() as staged_dir:
+            for item in items:
+                shutil.copytree(item, staged_dir / item.name)
+                if prepare:
+                    prepare(item, staged_dir / item.name)
+            gateway.publish(target.id, staged_dir, (item_type,), env)
+        summary.deployed.extend(
+            DeployedItem(project.area, project.name, item.name.removesuffix(f".{item_type}"), item_type, target.name)
+            for item in items
+        )
 
     for project in _discover_projects(repo_root):
-        data_workspace = f"DS-{env_code} {project.area.upper()}"
-        report_workspace = f"RP-{env_code} {project.area.upper()}"
-
-        if project.semantic_models:
-            with _staging() as staged_dir:
-                for item in project.semantic_models:
-                    shutil.copytree(item, staged_dir / item.name)
-                gateway.publish(workspace_id(data_workspace), staged_dir, ("SemanticModel",), env)
-            report.deployed.extend(_deployed(project, item, data_workspace) for item in project.semantic_models)
-
+        data_workspace = workspace("DS", project.area)
+        publish(project, project.semantic_models, _SEMANTIC_MODEL, data_workspace)
         if project.reports:
-            with _staging() as staged_dir:
-                for item in project.reports:
-                    shutil.copytree(item, staged_dir / item.name)
-                    _bind_to_data_workspace(item, staged_dir / item.name, data_workspace, workspace_id(data_workspace), gateway)
-                gateway.publish(workspace_id(report_workspace), staged_dir, ("Report",), env)
-            report.deployed.extend(_deployed(project, item, report_workspace) for item in project.reports)
+            publish(
+                project,
+                project.reports,
+                _REPORT,
+                workspace("RP", project.area),
+                lambda source, staged: _bind_to_semantic_model(source, staged, data_workspace, gateway),
+            )
 
-    return report
+    return summary
 
 
-def _bind_to_data_workspace(
-    source: Path, staged: Path, data_workspace: str, data_workspace_id: str, gateway: FabricGateway
-) -> None:
+def _bind_to_semantic_model(source: Path, staged: Path, data_workspace: Workspace, gateway: FabricGateway) -> None:
     """Rewrite the staged report's byPath reference into a byConnection to the model in the data workspace."""
-    pbir_path = staged / "definition.pbir"
-    pbir = json.loads(pbir_path.read_text())
-    model_dir = (source / pbir["datasetReference"]["byPath"]["path"]).resolve()
-    model_name = json.loads((model_dir / ".platform").read_text())["metadata"]["displayName"]
-    model_id = gateway.find_semantic_model_id(data_workspace_id, model_name)
+    model_name = _referenced_model_name(source)
+    model_id = gateway.find_semantic_model_id(data_workspace.id, model_name)
     if model_id is None:
         raise LookupError(
             f"Report '{source.name}' references semantic model '{model_name}', "
-            f"which was not found in workspace '{data_workspace}'"
+            f"which was not found in workspace '{data_workspace.name}'"
         )
+    pbir_path = staged / "definition.pbir"
+    pbir = json.loads(pbir_path.read_text(encoding="utf-8"))
     pbir["datasetReference"] = {
         "byConnection": {
-            "connectionString": f"Data Source=powerbi://api.powerbi.com/v1.0/myorg/{data_workspace};"
+            "connectionString": f"Data Source=powerbi://api.powerbi.com/v1.0/myorg/{data_workspace.name};"
             f"initial catalog={model_name};access mode=readonly;integrated security=ClaimsToken;"
             f"semanticmodelid={model_id}"
         }
     }
-    pbir_path.write_text(json.dumps(pbir, indent=2))
+    pbir_path.write_text(json.dumps(pbir, indent=2), encoding="utf-8")
+
+
+def _referenced_model_name(report: Path) -> str:
+    """Display name of the semantic model the committed report points to through its local byPath reference."""
+    pbir = json.loads((report / "definition.pbir").read_text(encoding="utf-8"))
+    by_path = pbir.get("datasetReference", {}).get("byPath", {}).get("path")
+    if not by_path:
+        raise ValueError(
+            f"Report '{report.name}' must reference its semantic model with a local byPath in git; "
+            "rebind it to the local model in Power BI Desktop"
+        )
+    platform = (report / by_path).resolve() / ".platform"
+    if not platform.is_file():
+        raise ValueError(f"Report '{report.name}' byPath '{by_path}' does not point to a semantic model in the repository")
+    return str(json.loads(platform.read_text(encoding="utf-8"))["metadata"]["displayName"])
 
 
 @contextmanager
@@ -96,14 +124,9 @@ def _staging() -> Iterator[Path]:
         yield Path(stage)
 
 
-def _deployed(project: Project, item: Path, workspace: str) -> DeployedItem:
-    name, item_type = item.name.rsplit(".", 1)
-    return DeployedItem(project.area, project.name, name, item_type, workspace)
-
-
 def _discover_projects(repo_root: Path) -> list[Project]:
     items_by_project: dict[tuple[str, ...], list[Path]] = {}
-    for item in sorted(p for suffix in _ITEM_SUFFIXES for p in repo_root.rglob(f"*{suffix}")):
+    for item in sorted(p for t in (_SEMANTIC_MODEL, _REPORT) for p in repo_root.rglob(f"*.{t}")):
         relative = item.relative_to(repo_root)
         if not item.is_dir() or any(part.startswith(".") for part in relative.parts):
             continue
@@ -114,8 +137,8 @@ def _discover_projects(repo_root: Path) -> list[Project]:
         Project(
             area=parts[0],
             name="/".join(parts[1:]),
-            semantic_models=tuple(i for i in items if i.suffix == ".SemanticModel"),
-            reports=tuple(i for i in items if i.suffix == ".Report"),
+            semantic_models=tuple(i for i in items if i.suffix == f".{_SEMANTIC_MODEL}"),
+            reports=tuple(i for i in items if i.suffix == f".{_REPORT}"),
         )
         for parts, items in sorted(items_by_project.items())
     ]

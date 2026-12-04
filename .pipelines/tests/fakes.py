@@ -38,3 +38,11 @@ class FakeFabricGateway:
             if p.is_file()
         }
         self.publishes.append(PublishCall(workspace_id, item_types, environment, staged))
+
+
+def template_gateway(model_id: str = "11111111-2222-3333-4444-555555555555") -> FakeFabricGateway:
+    """TEST workspaces of the Template Area, with the 'Anagrafica Clienti PEP' model already in DS-T TEMPLATE."""
+    return FakeFabricGateway(
+        workspaces={"DS-T TEMPLATE": "ds-t-template-id", "RP-T TEMPLATE": "rp-t-template-id"},
+        semantic_models={("ds-t-template-id", "Anagrafica Clienti PEP"): model_id},
+    )
