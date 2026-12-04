@@ -47,8 +47,13 @@ Deploys the Power BI projects in this repository to the Power BI Service with
     the free tier of private projects.
   - A timed-out refresh is not cancelled: it keeps running in the service. Each deployment uses one refresh; on
     Pro (shared capacity) workspaces that counts against the 8 scheduled refreshes per day.
-  - Until per-Project failure isolation lands, a failed refresh leaves the environment partly deployed: new models
-    are live while their reports keep the previous version.
+  - A failed refresh leaves that Project partly deployed: its new models are live while its reports keep the
+    previous version.
+- **Failures and summary**: every Project is checked first (workspaces, `parameter.yml`); a Project failing its checks
+  publishes nothing. Then every remaining Project is deployed; a failure stops only that Project and the others carry
+  on. The log ends with a summary table (Project, item, type, workspace, id, refresh status, result), each failed
+  Project is raised as an error annotation on the run, and the run fails if any Project failed. Problems that concern
+  the whole repository (an item outside `<Area>/<Project>/`, a shallow clone) still fail the run up front.
 - Items are staged flat in a temporary directory, so they land at the workspace root.
   The checked-out repository is never modified: the pipeline fails if `git status` is not clean after deploying.
 

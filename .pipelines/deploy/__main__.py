@@ -38,11 +38,16 @@ def main(argv: list[str] | None = None) -> int:
         deploy_all=args.all,
         refresh_timeout_seconds=args.refresh_timeout_minutes * 60,
     )
-    if not report.deployed:
+    if not report.projects:
         print("Nothing to deploy: the last commit changed no Project.")
-    for item in report.deployed:
-        print(f"Deployed {item.item_type} '{item.name}' ({item.area}/{item.project}) -> {item.workspace}")
-    return 0
+        return 0
+    for project in report.projects:
+        if not project.succeeded:
+            # Surfaces each failure as an error annotation on the Azure DevOps run.
+            print(f"##vso[task.logissue type=error]{project.area}/{project.project}: {project.error}")
+    print("\nDeployment summary\n")
+    print(report.to_table())
+    return 0 if report.succeeded else 1
 
 
 if __name__ == "__main__":
