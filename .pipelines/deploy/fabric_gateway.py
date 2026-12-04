@@ -20,6 +20,12 @@ class RestFabricGateway:
                 return str(workspace["id"])
         raise LookupError(f"Workspace '{name}' not found or not accessible by the deployment identity")
 
+    def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
+        for model in self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/semanticModels"):
+            if model["displayName"] == name:
+                return str(model["id"])
+        return None
+
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
         from fabric_cicd import FabricWorkspace, publish_all_items
 
