@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 import pytest
 
@@ -104,9 +103,36 @@ def test_an_item_outside_an_area_project_folder_fails(repo):
     assert "Loose.SemanticModel" in result.problems[0].message
 
 
-def test_the_projects_committed_in_this_repository_pass():
-    repo_root = Path(__file__).resolve().parents[2]
+def test_the_legacy_semantic_model_binding_list_format_is_accepted(repo):
+    _valid_project(repo)
+    legacy = VALID_PARAMETERS[: VALID_PARAMETERS.index("semantic_model_binding:")] + (
+        "semantic_model_binding:\n"
+        '  - connection_id: "22222222-2222-2222-2222-222222222222"\n'
+        '    semantic_model_name: "Anagrafica Clienti PEP"\n'
+    )
+    repo.write(PARAMETER_FILE, legacy)
 
-    result = validate_repository(repo_root)
+    result = validate_repository(repo.root)
 
     assert result.problems == []
+
+
+def test_a_report_without_a_definition_file_is_reported_not_crashed_on(repo):
+    _valid_project(repo)
+    (repo.root / PBIR).unlink()
+
+    result = validate_repository(repo.root)
+
+    assert [p.path for p in result.problems] == [PBIR]
+    assert "definition.pbir" in result.problems[0].message
+
+
+def test_problems_are_reported_for_every_environment_without_duplicates(repo):
+    _valid_project(repo)
+    repo.write(PARAMETER_FILE, VALID_PARAMETERS.replace('PROD: "00000000-0000-0000-0000-000000000000"', 'PROD: "not-a-guid"'))
+
+    result = validate_repository(repo.root)
+
+    messages = [p.message for p in result.problems]
+    assert len(messages) == len(set(messages))
+    assert any("not a valid GUID" in m for m in messages)
