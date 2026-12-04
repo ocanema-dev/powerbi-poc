@@ -1,0 +1,77 @@
+import json
+
+import pytest
+
+from deploy import run_deployment
+from fakes import FakeFabricGateway, template_gateway
+
+MODEL_ID = "99999999-8888-7777-6666-555555555555"
+
+
+def test_prod_deploys_each_area_to_its_prod_data_and_report_workspaces(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.add_report("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "Anagrafica Clienti PEP")
+    repo.add_semantic_model("Finance", "Bilancio", "Bilancio")
+    repo.add_report("Finance", "Bilancio", "Bilancio", "Bilancio")
+    repo.commit()
+    gateway = FakeFabricGateway(
+        workspaces={
+            "DS-P TEMPLATE": "ds-p-template-id",
+            "RP-P TEMPLATE": "rp-p-template-id",
+            "DS-P FINANCE": "ds-p-finance-id",
+            "RP-P FINANCE": "rp-p-finance-id",
+        },
+        semantic_models={("ds-p-template-id", "Anagrafica Clienti PEP"): MODEL_ID, ("ds-p-finance-id", "Bilancio"): "b"},
+    )
+
+    summary = run_deployment("PROD", repo.root, gateway)
+
+    assert sorted((item.workspace, item.item_type, item.name) for item in summary.deployed) == [
+        ("DS-P FINANCE", "SemanticModel", "Bilancio"),
+        ("DS-P TEMPLATE", "SemanticModel", "Anagrafica Clienti PEP"),
+        ("RP-P FINANCE", "Report", "Bilancio"),
+        ("RP-P TEMPLATE", "Report", "Anagrafica Clienti PEP"),
+    ]
+    assert {call.environment for call in gateway.publishes} == {"PROD"}
+    template_report = next(c for c in gateway.publishes if c.workspace_id == "rp-p-template-id")
+    connection = json.loads(template_report.staged["Anagrafica Clienti PEP.Report/definition.pbir"])["datasetReference"]
+    assert connection["byConnection"]["connectionString"] == (
+        "Data Source=powerbi://api.powerbi.com/v1.0/myorg/DS-P TEMPLATE;initial catalog=Anagrafica Clienti PEP;"
+        f"access mode=readonly;integrated security=ClaimsToken;semanticmodelid={MODEL_ID}"
+    )
+
+
+def test_a_missing_or_inaccessible_target_workspace_fails_clearly_before_anything_is_published(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.commit()
+    gateway = FakeFabricGateway(workspaces={"DS-T TEMPLATE": "ds-t-template-id"})
+
+    with pytest.raises(LookupError, match="Workspace 'DS-P TEMPLATE' was not found or is not accessible"):
+        run_deployment("PROD", repo.root, gateway)
+
+    assert gateway.publishes == []
+
+
+def test_the_project_parameter_file_is_staged_at_the_root_of_the_semantic_model_publish_only(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.add_report("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP", "Anagrafica Clienti PEP")
+    parameters = "find_replace:\n  - find_value: 'x'\n    replace_value:\n      TEST: 'y'\n"
+    repo.write("Template/Anagrafica Cliente PEP/parameter.yml", parameters)
+    repo.commit()
+    gateway = template_gateway()
+
+    run_deployment("TEST", repo.root, gateway)
+
+    model_call, report_call = gateway.publishes
+    assert model_call.staged["parameter.yml"] == parameters
+    assert "parameter.yml" not in report_call.staged
+
+
+def test_a_project_without_a_parameter_file_is_published_without_one(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.commit()
+    gateway = template_gateway()
+
+    run_deployment("TEST", repo.root, gateway)
+
+    assert "parameter.yml" not in gateway.publishes[0].staged

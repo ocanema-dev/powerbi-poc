@@ -1,0 +1,51 @@
+# fabric-cicd parameters for "Anagrafica Clienti PEP"; see https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/
+# The committed model keeps the DEV dataflow GUIDs so Power BI Desktop keeps working locally;
+# the deployment pipeline swaps them for the target environment in its staging copy only.
+# Keys TEST / PROD match the pipeline environment (branch test -> TEST, main -> PROD).
+# TODO: replace every <...> placeholder with the real Gen1 dataflow workspace / dataflow GUIDs.
+
+find_replace:
+  # Workspace hosting the Gen1 dataflows (DEV: 26c29b74-40cd-4601-b596-3c54c1037ec2)
+  - find_value: 'expression ws_id = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
+    replace_value:
+      TEST: "<TEST dataflow workspace id>"
+      PROD: "<PROD dataflow workspace id>"
+    is_regex: "true"
+    item_type: "SemanticModel"
+    file_path: "**/definition/expressions.tmdl"
+
+  # Dataflow RAPPTBPRECAPITICLIENTELA (DEV: efeff2e0-b325-4c07-b621-d862c329a251)
+  - find_value: 'expression df_id_rec = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
+    replace_value:
+      TEST: "<TEST df_id_rec>"
+      PROD: "<PROD df_id_rec>"
+    is_regex: "true"
+    item_type: "SemanticModel"
+    file_path: "**/definition/expressions.tmdl"
+
+  # Dataflow CMNVW_ANAGRAFICABANCHESOCIETA (DEV: 0a8e89c4-6d78-4023-80a0-319da2cbec9f)
+  - find_value: 'expression df_id_ana = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
+    replace_value:
+      TEST: "<TEST df_id_ana>"
+      PROD: "<PROD df_id_ana>"
+    is_regex: "true"
+    item_type: "SemanticModel"
+    file_path: "**/definition/expressions.tmdl"
+
+  # Dataflow DIM_CALENDARIO (DEV: ef07f56a-1c43-4a7b-a052-4a51c872aae4)
+  - find_value: 'expression df_id_cal = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
+    replace_value:
+      TEST: "<TEST df_id_cal>"
+      PROD: "<PROD df_id_cal>"
+    is_regex: "true"
+    item_type: "SemanticModel"
+    file_path: "**/definition/expressions.tmdl"
+
+  # Dataflow RLS Centralizzata (DEV: 48682555-1989-4332-82c6-5dadde468639)
+  - find_value: 'expression df_id_rls = "([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"'
+    replace_value:
+      TEST: "<TEST df_id_rls>"
+      PROD: "<PROD df_id_rls>"
+    is_regex: "true"
+    item_type: "SemanticModel"
+    file_path: "**/definition/expressions.tmdl"
