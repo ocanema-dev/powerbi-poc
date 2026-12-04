@@ -1,4 +1,5 @@
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -10,6 +11,14 @@ FABRIC_API = "https://api.fabric.microsoft.com/v1"
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 POWERBI_API = "https://api.powerbi.com/v1.0/myorg"
 POWERBI_SCOPE = "https://analysis.windows.net/powerbi/api/.default"
+
+
+def _find_refresh(history: list[dict], request_id: str | None, requested_at: datetime) -> dict | None:
+    """The refresh started by this run: matched by request id, else the newest one started after the request."""
+    if request_id:
+        return next((r for r in history if r.get("requestId") == request_id), None)
+    recent = [r for r in history if r.get("startTime") and datetime.fromisoformat(r["startTime"]) >= requested_at]
+    return recent[0] if recent else None
 
 
 class RestFabricGateway:
@@ -39,10 +48,8 @@ class RestFabricGateway:
         return None
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
-        from fabric_cicd import FabricWorkspace, append_feature_flag, publish_all_items
+        from fabric_cicd import FabricWorkspace, publish_all_items
 
-        # Fail the deployment when semantic_model_binding cannot bind a model to its connection.
-        append_feature_flag("enable_strict_semantic_model_binding")
         workspace = FabricWorkspace(
             workspace_id=workspace_id,
             repository_directory=str(staged_dir),
@@ -54,24 +61,24 @@ class RestFabricGateway:
 
     def refresh_semantic_model(self, workspace_id: str, model_id: str, timeout_seconds: int) -> RefreshResult:
         refreshes = f"{POWERBI_API}/groups/{workspace_id}/datasets/{model_id}/refreshes"
+        requested_at = datetime.now(timezone.utc) - timedelta(minutes=1)  # tolerate clock skew with the service
         started = requests.post(
             refreshes, headers=self._headers(POWERBI_SCOPE), json={"notifyOption": "NoNotification"}, timeout=self._timeout
         )
-        started.raise_for_status()
+        if not started.ok:
+            return RefreshResult("Failed", f"could not start the refresh (HTTP {started.status_code}): {started.text}")
         request_id = started.headers.get("RequestId") or started.headers.get("x-ms-request-id")
 
         deadline = time.monotonic() + timeout_seconds
-        while time.monotonic() < deadline:
-            time.sleep(self._refresh_poll_seconds)
+        while (remaining := deadline - time.monotonic()) > 0:
+            time.sleep(min(self._refresh_poll_seconds, remaining))
             response = requests.get(
                 refreshes, headers=self._headers(POWERBI_SCOPE), params={"$top": "10"}, timeout=self._timeout
             )
+            if response.status_code == 429 or response.status_code >= 500:
+                continue  # transient; keep polling until the deadline
             response.raise_for_status()
-            history = response.json().get("value", [])
-            if request_id:
-                ours = next((r for r in history if r.get("requestId") == request_id), None)
-            else:
-                ours = history[0] if history else None  # the newest entry is the refresh just started
+            ours = _find_refresh(response.json().get("value", []), request_id, requested_at)
             status = (ours or {}).get("status", "Unknown")
             if status == "Completed":
                 return RefreshResult("Completed")

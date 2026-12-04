@@ -25,6 +25,16 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   Each published model is then refreshed through the Power BI REST API and the pipeline waits for it
   (`--refresh-timeout-minutes`, default 60; template parameter `refreshTimeoutMinutes`). A failed or timed-out refresh
   fails the run and the Project's reports are not published. Reports are published only after their model refreshed.
+  - Before publishing, every semantic model of a Project with `semantic_model_binding` must have a connection for the
+    target environment (listed by name, or via `default`; `_ALL_` counts), because fabric-cicd silently skips models
+    without one. fabric-cicd also skips a model that has no data source connection yet; its refresh then fails.
+  - Refreshes run one after another, so the job timeout (template parameter `jobTimeoutMinutes`, default 180) must
+    exceed `refreshTimeoutMinutes` x the models refreshed in one run. Microsoft-hosted agents cap jobs at 60 minutes on
+    the free tier of private projects.
+  - A timed-out refresh is not cancelled: it keeps running in the service. Each deployment uses one refresh; on
+    Pro (shared capacity) workspaces that counts against the 8 scheduled refreshes per day.
+  - Until per-Project failure isolation lands, a failed refresh leaves the environment partly deployed: new models
+    are live while their reports keep the previous version.
 - Items are staged flat in a temporary directory, so they land at the workspace root.
   The checked-out repository is never modified: the pipeline fails if `git status` is not clean after deploying.
 

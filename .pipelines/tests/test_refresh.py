@@ -46,7 +46,7 @@ def test_a_refresh_that_does_not_finish_in_time_fails_the_deployment(repo):
     assert gateway.refreshes[0].timeout_seconds == 900
 
 
-def test_a_project_with_only_reports_triggers_no_refresh(repo):
+def test_only_published_semantic_models_are_refreshed_not_the_models_reports_point_to(repo):
     repo.add_semantic_model("Template", "Modelli", MODEL)
     repo.add_report("Template", "Solo Report", "Report Esterno", MODEL, model_path=f"../../Modelli/{MODEL}.SemanticModel")
     repo.commit()
@@ -54,4 +54,4 @@ def test_a_project_with_only_reports_triggers_no_refresh(repo):
 
     run_deployment("TEST", repo.root, gateway)
 
-    assert gateway.events == ["publish SemanticModel", f"refresh {MODEL_ID}", "publish Report"]
+    assert gateway.refreshes == [RefreshCall("ds-t-template-id", MODEL_ID, timeout_seconds=3600)]
