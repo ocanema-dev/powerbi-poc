@@ -12,17 +12,20 @@ class RepoBuilder:
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        self._git("init", "-q", "-b", "test")
-        self._git("config", "user.email", "test@example.com")
-        self._git("config", "user.name", "test")
+        self.git("init", "-q", "-b", "test")
+        self.git("config", "user.email", "test@example.com")
+        self.git("config", "user.name", "test")
 
-    def _git(self, *args: str) -> str:
+    def git(self, *args: str) -> str:
         return subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True, text=True).stdout
 
     def write(self, relative: str, content: str) -> None:
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content)
+
+    def read(self, relative: str) -> str:
+        return (self.root / relative).read_text()
 
     def add_semantic_model(self, area: str, project: str, name: str, logical_id: str = ZERO_GUID) -> None:
         base = f"{area}/{project}/{name}.SemanticModel"
@@ -38,11 +41,11 @@ class RepoBuilder:
         self.write(f"{base}/definition.pbir", json.dumps(pbir, indent=2))
 
     def commit(self, message: str = "commit") -> None:
-        self._git("add", "-A")
-        self._git("commit", "-q", "-m", message)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
 
     def status(self) -> str:
-        return self._git("status", "--porcelain")
+        return self.git("status", "--porcelain")
 
 
 def _platform(item_type: str, name: str, logical_id: str) -> str:

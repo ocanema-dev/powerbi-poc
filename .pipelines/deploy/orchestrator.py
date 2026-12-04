@@ -1,11 +1,12 @@
 import json
 import re
 import shutil
+import subprocess
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import dataclass, field, replace
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
@@ -18,6 +19,8 @@ DEFAULT_REFRESH_TIMEOUT_SECONDS = 60 * 60
 _SEMANTIC_MODEL = "SemanticModel"
 _REPORT = "Report"
 _PARAMETER_FILE = "parameter.yml"
+# git's well-known empty tree: diffing a root commit against it lists every file of that commit.
+_EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 # '<...>' for free text, the all-zero GUID where fabric-cicd requires a GUID (e.g. connection ids).
 _PLACEHOLDER = re.compile(r"<[^<>]+>|00000000-0000-0000-0000-000000000000")
 
@@ -29,6 +32,10 @@ class Project:
     semantic_models: tuple[Path, ...]
     reports: tuple[Path, ...]
     parameter_file: Path | None
+
+    @property
+    def relative_dir(self) -> PurePosixPath:
+        return PurePosixPath(self.area, self.name)
 
 
 @dataclass(frozen=True)
@@ -52,8 +59,14 @@ class DeploymentReport:
 
 
 def run_deployment(
-    env: str, repo_root: Path, gateway: FabricGateway, *, refresh_timeout_seconds: int = DEFAULT_REFRESH_TIMEOUT_SECONDS
+    env: str,
+    repo_root: Path,
+    gateway: FabricGateway,
+    *,
+    deploy_all: bool = False,
+    refresh_timeout_seconds: int = DEFAULT_REFRESH_TIMEOUT_SECONDS,
 ) -> DeploymentReport:
+    """Deploy the Projects changed by the last commit (HEAD's first parent..HEAD), or every Project with deploy_all."""
     env_code = _ENV_CODES[env]
     summary = DeploymentReport()
     resolved: dict[str, Workspace] = {}
@@ -86,6 +99,9 @@ def run_deployment(
 
     # Validate everything up front so a misconfiguration fails before any environment is touched.
     projects = _discover_projects(repo_root)
+    if not deploy_all:
+        changed = _changed_paths(repo_root)
+        projects = [p for p in (_only_changed_items(p, changed) for p in projects) if p.semantic_models or p.reports]
     for project in projects:
         if project.parameter_file:
             _check_parameter_file(project.parameter_file, project.semantic_models, env)
@@ -214,6 +230,49 @@ def _reject_unfilled_placeholders(parameters: Any, parameter_file: Path, env: st
 def _parameter_file(project_dir: Path) -> Path | None:
     candidate = project_dir / _PARAMETER_FILE
     return candidate if candidate.is_file() else None
+
+
+def _changed_paths(repo_root: Path) -> list[PurePosixPath]:
+    def git(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["git", *args], cwd=repo_root, capture_output=True, text=True)
+
+    has_parent = git("rev-parse", "--verify", "--quiet", "HEAD^1").returncode == 0
+    base = "HEAD^1" if has_parent else _EMPTY_TREE
+    diff = git("diff", "--name-only", "--no-renames", "-z", base, "HEAD")
+    if diff.returncode != 0:
+        raise RuntimeError(f"Could not compute the change set with git: {diff.stderr.strip()}")
+    return [PurePosixPath(path) for path in diff.stdout.split("\0") if path]
+
+
+def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Project:
+    """Narrow a Project to the items touched by the change set.
+
+    A change inside an item folder selects that item; the Project's parameter file selects its semantic models;
+    any other file of the Project selects the whole Project. Hidden folders never select anything.
+    """
+    models: set[str] = set()
+    reports: set[str] = set()
+    for path in changed:
+        if not path.is_relative_to(project.relative_dir):
+            continue
+        inside = path.relative_to(project.relative_dir).parts
+        if any(part.startswith(".") for part in inside[:-1]):
+            continue
+        first = inside[0]
+        if first.endswith(f".{_SEMANTIC_MODEL}"):
+            models.add(first)
+        elif first.endswith(f".{_REPORT}"):
+            reports.add(first)
+        elif first == _PARAMETER_FILE:
+            models.update(m.name for m in project.semantic_models)
+        else:
+            models.update(m.name for m in project.semantic_models)
+            reports.update(r.name for r in project.reports)
+    return replace(
+        project,
+        semantic_models=tuple(m for m in project.semantic_models if m.name in models),
+        reports=tuple(r for r in project.reports if r.name in reports),
+    )
 
 
 @contextmanager
