@@ -1,0 +1,47 @@
+parameters:
+  - name: deployAll
+    displayName: Deploy every Project (not only those changed by the last commit)
+    type: boolean
+    default: false
+
+trigger:
+  branches:
+    include:
+      - test
+      - main
+  paths:
+    exclude:
+      - '**/.agents/**'
+      - '**/skills-lock.json'
+      - '**/*.md'
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: deploy_test
+    displayName: Deploy TEST
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/test')
+    variables:
+      - group: fabric-test
+    jobs:
+      - template: .pipelines/templates/deploy-job.yml
+        parameters:
+          env: TEST
+          adoEnvironment: powerbi-test
+          deployAll: ${{ parameters.deployAll }}
+
+  - stage: deploy_prod
+    displayName: Deploy PROD
+    dependsOn: []
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    variables:
+      - group: fabric-prod
+    jobs:
+      - template: .pipelines/templates/deploy-job.yml
+        parameters:
+          env: PROD
+          adoEnvironment: powerbi-prod
+          deployAll: ${{ parameters.deployAll }}

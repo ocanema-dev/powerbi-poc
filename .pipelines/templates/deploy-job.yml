@@ -1,0 +1,67 @@
+parameters:
+  - name: env
+    type: string
+    values: [TEST, PROD]
+  - name: adoEnvironment
+    type: string
+  - name: deployAll
+    type: boolean
+    default: false
+  - name: refreshTimeoutMinutes
+    type: number
+    default: 60
+  # Must exceed refreshTimeoutMinutes x the number of semantic models refreshed in one run, plus ~15 min of setup.
+  # Microsoft-hosted agents cap jobs at 60 min on the free tier of private projects, 360 min otherwise.
+  - name: jobTimeoutMinutes
+    type: number
+    default: 180
+
+jobs:
+  - deployment: deploy
+    displayName: Deploy PBIP projects (${{ parameters.env }})
+    environment: ${{ parameters.adoEnvironment }}
+    timeoutInMinutes: ${{ parameters.jobTimeoutMinutes }}
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+            - checkout: self
+              fetchDepth: 0
+              persistCredentials: false
+
+            - task: UsePythonVersion@0
+              inputs:
+                versionSpec: '3.12'
+
+            - script: python -m pip install -r requirements-dev.txt
+              displayName: Install dependencies
+              workingDirectory: .pipelines
+
+            - script: python -m mypy
+              displayName: Typecheck deployment scripts
+              workingDirectory: .pipelines
+
+            - script: python -m pytest -q
+              displayName: Test deployment scripts
+              workingDirectory: .pipelines
+
+            - script: >-
+                python -m deploy --env ${{ parameters.env }} --repo-root "$(Build.SourcesDirectory)"
+                --refresh-timeout-minutes ${{ parameters.refreshTimeoutMinutes }}
+                ${{ iif(parameters.deployAll, '--all', '') }}
+              displayName: Deploy to Power BI Service
+              workingDirectory: .pipelines
+              env:
+                AZURE_TENANT_ID: $(AZURE_TENANT_ID)
+                AZURE_CLIENT_ID: $(AZURE_CLIENT_ID)
+                AZURE_CLIENT_SECRET: $(AZURE_CLIENT_SECRET)
+
+            - script: |
+                changes="$(git status --porcelain)"
+                if [ -n "$changes" ]; then
+                  echo "##vso[task.logissue type=error]Deployment modified the checked-out working tree:"
+                  echo "$changes"
+                  exit 1
+                fi
+              displayName: Verify working tree is untouched
+              condition: always()
