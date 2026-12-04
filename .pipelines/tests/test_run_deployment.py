@@ -1,4 +1,8 @@
-from deploy import run_deployment
+import json
+
+import pytest
+
+from deploy import DeployedItem, run_deployment
 from fakes import FakeFabricGateway
 
 
@@ -49,10 +53,10 @@ def test_every_project_of_every_area_is_published_to_its_own_area_workspace(repo
     ]
 
 
-def test_folders_that_are_not_projects_are_ignored(repo):
+def test_semantic_models_inside_hidden_folders_are_ignored(repo):
     repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
-    repo.write("Template/Anagrafica Cliente PEP/.agents/skills/tdd/SKILL.md", "# skill")
-    repo.write(".pipelines/tests/fixtures/Sample.SemanticModel/.platform", "{}")
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP/.agents/samples", "Sample")
+    repo.add_semantic_model(".pipelines", "tests/fixtures", "Fixture")
     repo.commit()
     gateway = FakeFabricGateway(workspaces={"DS-T TEMPLATE": "ds-t-template-id"})
 
@@ -70,6 +74,49 @@ def test_deployment_leaves_the_checked_out_working_tree_untouched(repo):
     run_deployment("TEST", repo.root, gateway)
 
     assert repo.status() == ""
+
+
+def test_existing_item_identity_is_preserved_in_what_gets_published(repo):
+    logical_id = "bcaf022c-7aea-437d-85eb-c63b9f94ca9a"
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP", logical_id=logical_id)
+    repo.commit()
+    gateway = FakeFabricGateway(workspaces={"DS-T TEMPLATE": "ds-t-template-id"})
+
+    run_deployment("TEST", repo.root, gateway)
+
+    platform = json.loads(gateway.publishes[0].staged["Anagrafica Clienti PEP.SemanticModel/.platform"])
+    assert platform["config"]["logicalId"] == logical_id
+
+
+def test_a_semantic_model_outside_any_area_is_rejected_with_a_clear_error(repo):
+    repo.write("Orphan.SemanticModel/.platform", "{}")
+    repo.commit()
+    gateway = FakeFabricGateway(workspaces={})
+
+    with pytest.raises(ValueError, match="Orphan.SemanticModel.*<Area>/<Project>"):
+        run_deployment("TEST", repo.root, gateway)
+
+    assert gateway.publishes == []
+
+
+def test_the_deployment_report_lists_each_deployed_semantic_model_and_its_workspace(repo):
+    repo.add_semantic_model("Template", "Anagrafica Cliente PEP", "Anagrafica Clienti PEP")
+    repo.add_semantic_model("Finance", "Bilancio", "Bilancio")
+    repo.commit()
+    gateway = FakeFabricGateway(workspaces={"DS-T TEMPLATE": "ds-t-template-id", "DS-T FINANCE": "ds-t-finance-id"})
+
+    report = run_deployment("TEST", repo.root, gateway)
+
+    assert sorted(report.deployed, key=lambda item: item.area) == [
+        DeployedItem(area="Finance", project="Bilancio", name="Bilancio", item_type="SemanticModel", workspace="DS-T FINANCE"),
+        DeployedItem(
+            area="Template",
+            project="Anagrafica Cliente PEP",
+            name="Anagrafica Clienti PEP",
+            item_type="SemanticModel",
+            workspace="DS-T TEMPLATE",
+        ),
+    ]
 
 
 def _models(files: frozenset[str]) -> set[str]:
