@@ -8,9 +8,10 @@ from pathlib import Path
 
 from deploy.gateway import FabricGateway
 
-_ENV_CODES = {"TEST": "T"}
+_ENV_CODES = {"TEST": "T", "PROD": "P"}
 _SEMANTIC_MODEL = "SemanticModel"
 _REPORT = "Report"
+_PARAMETER_FILE = "parameter.yml"
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class Project:
     name: str
     semantic_models: tuple[Path, ...]
     reports: tuple[Path, ...]
+    parameter_file: Path | None
 
 
 @dataclass(frozen=True)
@@ -49,14 +51,19 @@ def run_deployment(env: str, repo_root: Path, gateway: FabricGateway) -> Deploym
     def workspace(prefix: str, area: str) -> Workspace:
         name = f"{prefix}-{env_code} {area.upper()}"
         if name not in resolved:
-            resolved[name] = Workspace(name, gateway.resolve_workspace_id(name))
+            workspace_id = gateway.resolve_workspace_id(name)
+            if workspace_id is None:
+                raise LookupError(f"Workspace '{name}' was not found or is not accessible by the deployment identity")
+            resolved[name] = Workspace(name, workspace_id)
         return resolved[name]
 
     def publish(project: Project, items: tuple[Path, ...], item_type: str, target: Workspace,
-                prepare: Callable[[Path, Path], None] | None = None) -> None:
+                prepare: Callable[[Path, Path], None] | None = None, parameter_file: Path | None = None) -> None:
         if not items:
             return
         with _staging() as staged_dir:
+            if parameter_file:
+                shutil.copy2(parameter_file, staged_dir / _PARAMETER_FILE)
             for item in items:
                 shutil.copytree(item, staged_dir / item.name)
                 if prepare:
@@ -69,7 +76,7 @@ def run_deployment(env: str, repo_root: Path, gateway: FabricGateway) -> Deploym
 
     for project in _discover_projects(repo_root):
         data_workspace = workspace("DS", project.area)
-        publish(project, project.semantic_models, _SEMANTIC_MODEL, data_workspace)
+        publish(project, project.semantic_models, _SEMANTIC_MODEL, data_workspace, parameter_file=project.parameter_file)
         if project.reports:
             publish(
                 project,
@@ -118,6 +125,11 @@ def _referenced_model_name(report: Path) -> str:
     return str(json.loads(platform.read_text(encoding="utf-8"))["metadata"]["displayName"])
 
 
+def _parameter_file(project_dir: Path) -> Path | None:
+    candidate = project_dir / _PARAMETER_FILE
+    return candidate if candidate.is_file() else None
+
+
 @contextmanager
 def _staging() -> Iterator[Path]:
     with tempfile.TemporaryDirectory(prefix="stage-") as stage:
@@ -139,6 +151,7 @@ def _discover_projects(repo_root: Path) -> list[Project]:
             name="/".join(parts[1:]),
             semantic_models=tuple(i for i in items if i.suffix == f".{_SEMANTIC_MODEL}"),
             reports=tuple(i for i in items if i.suffix == f".{_REPORT}"),
+            parameter_file=_parameter_file(repo_root.joinpath(*parts)),
         )
         for parts, items in sorted(items_by_project.items())
     ]

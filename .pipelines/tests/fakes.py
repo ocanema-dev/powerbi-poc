@@ -23,10 +23,8 @@ class FakeFabricGateway:
     """Semantic model ids keyed by (workspace id, display name), as they exist in the service."""
     publishes: list[PublishCall] = field(default_factory=list)
 
-    def resolve_workspace_id(self, name: str) -> str:
-        if name not in self.workspaces:
-            raise LookupError(f"workspace not found: {name}")
-        return self.workspaces[name]
+    def resolve_workspace_id(self, name: str) -> str | None:
+        return self.workspaces.get(name)
 
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
         return self.semantic_models.get((workspace_id, name))
