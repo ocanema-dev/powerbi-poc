@@ -1,0 +1,112 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from deploy.validation import validate_repository
+
+PROJECT = ("Template", "Anagrafica Cliente PEP")
+MODEL = "Anagrafica Clienti PEP"
+PBIR = "Template/Anagrafica Cliente PEP/Anagrafica Clienti PEP.Report/definition.pbir"
+
+VALID_PARAMETERS = """find_replace:
+  - find_value: 'expression ws_id = "([0-9a-fA-F-]{36})"'
+    replace_value:
+      TEST: "<TEST dataflow workspace id>"
+      PROD: "<PROD dataflow workspace id>"
+    is_regex: "true"
+    item_type: "SemanticModel"
+    file_path: "**/definition/model.tmdl"
+semantic_model_binding:
+  models:
+    - semantic_model_name: "Anagrafica Clienti PEP"
+      connection_id:
+        TEST: "00000000-0000-0000-0000-000000000000"
+        PROD: "00000000-0000-0000-0000-000000000000"
+"""
+
+
+def _valid_project(repo) -> None:
+    repo.add_semantic_model(*PROJECT, MODEL)
+    repo.add_report(*PROJECT, MODEL, MODEL)
+    repo.write("Template/Anagrafica Cliente PEP/parameter.yml", VALID_PARAMETERS)
+
+
+def test_a_repository_that_respects_the_rules_passes_even_with_unfilled_placeholders(repo):
+    _valid_project(repo)
+
+    result = validate_repository(repo.root)
+
+    assert result.problems == []
+    assert result.ok
+
+
+def test_a_report_bound_by_connection_fails_with_a_message_naming_the_file(repo):
+    _valid_project(repo)
+    repo.write(PBIR, json.dumps({"version": "4.0", "datasetReference": {"byConnection": {"connectionString": "Data Source=..."}}}))
+
+    result = validate_repository(repo.root)
+
+    assert not result.ok
+    assert [p.path for p in result.problems] == [PBIR]
+    assert "byPath" in result.problems[0].message
+
+
+PARAMETER_FILE = "Template/Anagrafica Cliente PEP/parameter.yml"
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        pytest.param("find_replace: [unclosed\n", "Error loading parameter.yml", id="not-yaml"),
+        pytest.param("find_and_replace: []\n", "Invalid parameter name 'find_and_replace'", id="unknown-parameter"),
+        pytest.param(
+            VALID_PARAMETERS.replace("'expression ws_id = \"([0-9a-fA-F-]{36})\"'", "'expression ws_id = \"(unclosed'"),
+            "Invalid regex",
+            id="invalid-regex",
+        ),
+        pytest.param(VALID_PARAMETERS.replace('PROD: "00000000-0000-0000-0000-000000000000"', 'PROD: "not-a-guid"'), "is not a valid GUID", id="connection-not-a-guid"),
+        pytest.param(
+            VALID_PARAMETERS.replace('        PROD: "00000000-0000-0000-0000-000000000000"\n', ""),
+            "no PROD connection",
+            id="model-without-prod-connection",
+        ),
+    ],
+)
+def test_a_malformed_parameter_file_fails_with_a_message_naming_the_file(repo, content, expected):
+    _valid_project(repo)
+    repo.write(PARAMETER_FILE, content)
+
+    result = validate_repository(repo.root)
+
+    assert not result.ok
+    assert {p.path for p in result.problems} == {PARAMETER_FILE}
+    assert all(p.message for p in result.problems)
+    assert any(expected in p.message for p in result.problems)
+
+
+def test_a_report_whose_by_path_points_nowhere_fails_with_a_message_naming_the_file(repo):
+    _valid_project(repo)
+    repo.write(PBIR, json.dumps({"version": "4.0", "datasetReference": {"byPath": {"path": "../Renamed.SemanticModel"}}}))
+
+    result = validate_repository(repo.root)
+
+    assert [(p.path, "Renamed.SemanticModel" in p.message) for p in result.problems] == [(PBIR, True)]
+
+
+def test_an_item_outside_an_area_project_folder_fails(repo):
+    _valid_project(repo)
+    repo.write("Loose.SemanticModel/.platform", "{}")
+
+    result = validate_repository(repo.root)
+
+    assert not result.ok
+    assert "Loose.SemanticModel" in result.problems[0].message
+
+
+def test_the_projects_committed_in_this_repository_pass():
+    repo_root = Path(__file__).resolve().parents[2]
+
+    result = validate_repository(repo_root)
+
+    assert result.problems == []
