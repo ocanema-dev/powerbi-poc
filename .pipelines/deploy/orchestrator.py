@@ -162,8 +162,8 @@ def run_deployment(
 
     def check(project: Project) -> None:
         settings[project] = load_settings(project)
-        parameters = _deployable_parameters(project, settings[project].bind_and_refresh)
-        if project.parameter_file and parameters is not None and project.semantic_models:
+        if project.parameter_file and project.semantic_models:  # reports never use parameter.yml
+            parameters = _deployable_parameters(project, settings[project].bind_and_refresh) or {}
             _check_parameters(project.parameter_file, parameters, project.semantic_models, env)
         workspace("DS", project.area)
         if project.reports:
