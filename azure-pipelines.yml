@@ -1,3 +1,9 @@
+parameters:
+  - name: deployAll
+    displayName: Deploy every Project (not only those changed by the last commit)
+    type: boolean
+    default: false
+
 trigger:
   branches:
     include:
@@ -24,6 +30,7 @@ stages:
         parameters:
           env: TEST
           adoEnvironment: powerbi-test
+          deployAll: ${{ parameters.deployAll }}
 
   - stage: deploy_prod
     displayName: Deploy PROD
@@ -36,3 +43,4 @@ stages:
         parameters:
           env: PROD
           adoEnvironment: powerbi-prod
+          deployAll: ${{ parameters.deployAll }}
