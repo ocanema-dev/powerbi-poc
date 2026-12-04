@@ -21,7 +21,8 @@ parameter.yml, so they cannot live there)."""
 @dataclass(frozen=True)
 class ProjectSettings:
     bind_and_refresh: bool = True
-    """Bind semantic models to their semantic_model_binding connection and refresh them after publishing."""
+    """Bind semantic models to their semantic_model_binding connection and refresh them after publishing.
+    When False, both are skipped and the item's refresh status reads "Disabled"."""
 
 
 @dataclass(frozen=True)
@@ -125,9 +126,25 @@ def load_settings(project: Project) -> ProjectSettings:
     return ProjectSettings(bind_and_refresh=bind_and_refresh)
 
 
+_BINDING_KEYS = ("semantic_model_binding", "gateway_binding")  # gateway_binding: fabric-cicd's legacy name
+
+
+def load_parameters(parameter_file: Path) -> dict[str, Any]:
+    """The parameter file as a mapping (empty if blank). Raises ValueError if it is not a YAML mapping."""
+    try:
+        parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as error:
+        raise ValueError(f"'{parameter_file}' cannot be read: {error}")
+    if parameters is None:
+        return {}
+    if not isinstance(parameters, dict):
+        raise ValueError(f"'{parameter_file}' must be a mapping of fabric-cicd parameters")
+    return parameters
+
+
 def without_binding(parameters: dict[str, Any]) -> dict[str, Any]:
-    """Parameters as deployed when binding is disabled: semantic_model_binding removed."""
-    return {key: value for key, value in parameters.items() if key != "semantic_model_binding"}
+    """Parameters as deployed when binding is disabled: every connection binding section removed."""
+    return {key: value for key, value in parameters.items() if key not in _BINDING_KEYS}
 
 
 def has_hidden_folder(folders: tuple[str, ...]) -> bool:

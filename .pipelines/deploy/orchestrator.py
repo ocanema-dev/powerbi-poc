@@ -23,7 +23,9 @@ from deploy.projects import (
     discover_projects,
     display_name,
     has_hidden_folder,
+    ProjectSettings,
     binding_problems,
+    load_parameters,
     load_settings,
     referenced_model_name,
     staging,
@@ -156,26 +158,32 @@ def run_deployment(
         outcome.items.extend(published)
         return published
 
+    settings: dict[Project, ProjectSettings] = {}
+
     def check(project: Project) -> None:
-        settings = load_settings(project)
-        if project.parameter_file and project.semantic_models:
-            _check_parameter_file(project.parameter_file, project.semantic_models, env, settings.bind_and_refresh)
+        settings[project] = load_settings(project)
+        parameters = _deployable_parameters(project, settings[project].bind_and_refresh)
+        if project.parameter_file and parameters is not None and project.semantic_models:
+            _check_parameters(project.parameter_file, parameters, project.semantic_models, env)
         workspace("DS", project.area)
         if project.reports:
             workspace("RP", project.area)
 
     def deploy(project: Project, outcome: ProjectOutcome) -> None:
-        settings = load_settings(project)
         data_workspace = workspace("DS", project.area)
-        models = publish(
-            outcome,
-            project.semantic_models,
-            SEMANTIC_MODEL,
-            data_workspace,
-            parameters=_staged_parameters(project.parameter_file, settings.bind_and_refresh),
+        models = (
+            publish(
+                outcome,
+                project.semantic_models,
+                SEMANTIC_MODEL,
+                data_workspace,
+                parameters=_staged_parameters(project, settings[project]),
+            )
+            if project.semantic_models
+            else []
         )
         for model in models:
-            if settings.bind_and_refresh:
+            if settings[project].bind_and_refresh:
                 _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
             else:
                 model.refresh = "Disabled"
@@ -278,24 +286,32 @@ def _duration(seconds: int) -> str:
     return f"{minutes} minutes" if not rest else f"{seconds} seconds"
 
 
-def _check_parameter_file(parameter_file: Path, semantic_models: tuple[Path, ...], env: str, bind: bool) -> None:
-    parameters = yaml.safe_load(parameter_file.read_text(encoding="utf-8")) or {}
-    if not bind:
-        parameters = without_binding(parameters)
+def _deployable_parameters(project: Project, bind_and_refresh: bool) -> dict[str, Any] | None:
+    """The Project's fabric-cicd parameters as they will be deployed (binding removed when disabled)."""
+    if project.parameter_file is None:
+        return None
+    parameters = load_parameters(project.parameter_file)
+    return parameters if bind_and_refresh else without_binding(parameters)
+
+
+def _check_parameters(parameter_file: Path, parameters: dict[str, Any], models: tuple[Path, ...], env: str) -> None:
     _reject_unfilled_placeholders(parameters, parameter_file, env)
-    problems = binding_problems(parameters, semantic_models, env)
+    problems = binding_problems(parameters, models, env)
     if problems:
         raise ValueError("; ".join(problems))
 
 
-def _staged_parameters(parameter_file: Path | None, bind: bool) -> str | None:
-    """The parameter.yml content to publish with: verbatim, or without semantic_model_binding when disabled."""
-    if parameter_file is None:
+def _staged_parameters(project: Project, settings: ProjectSettings) -> str | None:
+    """parameter.yml content to publish the models with: verbatim, without binding sections when disabled,
+    or None when there is nothing left (fabric-cicd rejects an empty parameter file)."""
+    if project.parameter_file is None:
         return None
-    text = parameter_file.read_text(encoding="utf-8")
-    if bind:
-        return text
-    return yaml.safe_dump(without_binding(yaml.safe_load(text) or {}), sort_keys=False, allow_unicode=True)
+    if settings.bind_and_refresh:
+        return project.parameter_file.read_text(encoding="utf-8")
+    parameters = _deployable_parameters(project, bind_and_refresh=False)
+    if not parameters:
+        return None
+    return yaml.safe_dump(parameters, sort_keys=False, allow_unicode=True)
 
 
 def _reject_unfilled_placeholders(parameters: Any, parameter_file: Path, env: str) -> None:
@@ -347,9 +363,8 @@ def _owned_by(project: Project, projects: list[Project], changed: list[PurePosix
 def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Project:
     """Narrow a Project to the items touched by the change set.
 
-    A change inside an item folder selects that item; the Project's parameter or settings file selects its semantic
-    models;
-    any other file of the Project selects the whole Project. Hidden folders, and hidden files at the Project root,
+    A change inside an item folder selects that item; the Project's parameter or settings file selects its
+    semantic models; any other file of the Project selects the whole Project. Hidden folders, and hidden files at the Project root,
     never select anything.
     """
     models: set[str] = set()
