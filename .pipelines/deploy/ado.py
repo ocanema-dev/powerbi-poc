@@ -8,3 +8,8 @@ def logging_command_text(message: str, limit: int = 500) -> str:
 def log_error(message: str) -> None:
     """Print an error annotation that shows up on the Azure DevOps run (plain text elsewhere)."""
     print(f"##vso[task.logissue type=error]{logging_command_text(message)}")
+
+
+def log_warning(message: str) -> None:
+    """Print a warning annotation that shows up on the Azure DevOps run (plain text elsewhere)."""
+    print(f"##vso[task.logissue type=warning]{logging_command_text(message)}")

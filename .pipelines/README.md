@@ -22,8 +22,11 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   - **Missing items are deployed too**: an unchanged model or report that does not exist yet in its target workspace
     (first deployment to an environment, or deleted in the service) is deployed in the same run, so a first deployment
     needs no **deployAll**. A missing model also redeploys the reports that use it, so they bind to the new model.
-    Items are matched by display name. A Project whose target workspace does not exist is left alone unless it changed;
-    a failure while listing a workspace fails only that Project.
+    Items are matched by display name; every run lists the items of each Area's workspaces. A Project whose target
+    workspace does not exist is left alone unless it changed. An unchanged Project whose missing items cannot be
+    deployed in this environment (placeholders left in `parameter.yml`, broken item metadata, a workspace that cannot
+    be listed) is **skipped**: it is listed as `SKIPPED` with the reason and raised as a warning, without failing the
+    run. Once a catch-up deployment starts publishing, a failure counts like any other.
   - Apart from missing items, only the **last commit** is considered: when a push contains several commits, or a
     previous run failed, earlier changes are not redeployed. Run the pipeline manually with **deployAll** to deploy every Project in that case,
     after a force-push, or to recover from drift.
