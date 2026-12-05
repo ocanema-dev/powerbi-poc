@@ -19,8 +19,13 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   deploy nothing; commits touching only `*.md`, `.agents` or `skills-lock.json` do not even trigger the pipeline.
   A report-only change publishes just the report, bound to the model already in the data workspace, without refreshing
   it or checking the Project's `parameter.yml`.
-  - Only the **last commit** is considered: when a push contains several commits, or a previous run failed, earlier
-    changes are not redeployed. Run the pipeline manually with **deployAll** to deploy every Project in that case,
+  - **Missing items are deployed too**: an unchanged model or report that does not exist yet in its target workspace
+    (first deployment to an environment, or deleted in the service) is deployed in the same run, so a first deployment
+    needs no **deployAll**. A missing model also redeploys the reports that use it, so they bind to the new model.
+    Items are matched by display name. A Project whose target workspace does not exist is left alone unless it changed;
+    a failure while listing a workspace fails only that Project.
+  - Apart from missing items, only the **last commit** is considered: when a push contains several commits, or a
+    previous run failed, earlier changes are not redeployed. Run the pipeline manually with **deployAll** to deploy every Project in that case,
     after a force-push, or to recover from drift.
     Diffing against the last successful deployment instead is tracked in #11.
   - Deleting or renaming an item, Project or Area does not remove the old item from the service; delete it there by hand.
@@ -41,7 +46,7 @@ Deploys the Power BI projects in this repository to the Power BI Service with
   ```
   With `false`, the Project's semantic models are published with `parameter.yml` minus its `semantic_model_binding`
   (and legacy `gateway_binding`) section, or without a parameter file if nothing else is left; they are not bound
-  to a connection and are not refreshed (the summary shows refresh `Disabled`); connection
+  to a connection and are not refreshed (the summary shows refresh `Disabled`, with the model id); connection
   ids may stay placeholders and models need no binding entry. Reports are still published and bound to their model.
   Configure the connection and refresh in the service by hand. A change to `deployment.yml` redeploys the Project's
   semantic models; an invalid file fails its Project (and the PR validation).
@@ -63,7 +68,9 @@ Deploys the Power BI projects in this repository to the Power BI Service with
     previous version.
 - **Failures and summary**: every Project is checked first (workspaces, `parameter.yml`); a Project failing its checks
   publishes nothing. Then every remaining Project is deployed; a failure stops only that Project and the others carry
-  on. The log ends with a summary table (Project, item, type, workspace, id, refresh status, result), each failed
+  on. When the service rejects a publish, the Project's error names the workspace and gives the service's message for
+  each item (e.g. a missing workspace role: "The caller does not have sufficient permissions"), without a traceback.
+  The log ends with a summary table (Project, item, type, workspace, id, refresh status, result), each failed
   Project is raised as an error annotation on the run, and the run fails if any Project failed. Problems that concern
   the whole repository (an item outside `<Area>/<Project>/`, a shallow clone) still fail the run up front.
   A malformed or incomplete `parameter.yml` therefore only skips its own Project; the PR validation pipeline is the

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from deploy import DeploymentReport, ProjectOutcome
-from deploy.gateway import RefreshResult
+from deploy.gateway import PublishFailed, RefreshResult
 
 
 @dataclass
@@ -39,6 +39,8 @@ class FakeFabricGateway:
     unlisted_models: set[str] = field(default_factory=set)
     """Display names the service never lists, e.g. to simulate a model missing from the data workspace."""
     publishes: list[PublishCall] = field(default_factory=list)
+    publish_errors: dict[str, str] = field(default_factory=dict)
+    """Message of the PublishFailed raised by every publish to a workspace id (nothing is published there)."""
     refresh_results: dict[str, RefreshResult] = field(default_factory=dict)
     """Outcome of refreshing a semantic model id; models not listed refresh successfully."""
     refreshes: list[RefreshCall] = field(default_factory=list)
@@ -50,6 +52,11 @@ class FakeFabricGateway:
 
     def find_report_id(self, workspace_id: str, name: str) -> str | None:
         return self.reports.get((workspace_id, name))
+
+    def item_names(self, workspace_id: str, item_type: str) -> set[str]:
+        if item_type == "Report":
+            return {name for ws, name in self.reports if ws == workspace_id}
+        return {name for ws, name in self.semantic_models if ws == workspace_id and name not in self.unlisted_models}
 
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
         if name in self.unlisted_models:
@@ -63,6 +70,8 @@ class FakeFabricGateway:
             if p.is_file()
         }
         self.publishes.append(PublishCall(workspace_id, item_types, environment, staged))
+        if workspace_id in self.publish_errors:
+            raise PublishFailed(self.publish_errors[workspace_id])
         for path, content in staged.items():
             if path.endswith(".SemanticModel/.platform"):
                 name = json.loads(content)["metadata"]["displayName"]

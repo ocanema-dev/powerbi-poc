@@ -33,6 +33,7 @@ def gateway():
             "RP-T FINANCE": "rp-t-finance-id",
         },
         semantic_models={("ds-t-template-id", PEP_MODEL): "pep-model-id", ("ds-t-finance-id", "Bilancio"): "bil-model-id"},
+        reports={("rp-t-template-id", PEP_MODEL): "pep-report-id", ("rp-t-finance-id", "Bilancio"): "bil-report-id"},
     )
 
 
