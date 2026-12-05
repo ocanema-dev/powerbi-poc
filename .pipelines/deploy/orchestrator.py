@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from deploy.gateway import FabricGateway
+from deploy.gateway import FabricGateway, PublishFailed
 from deploy.projects import (
     PARAMETER_FILE,
     REPORT,
@@ -126,19 +126,44 @@ def run_deployment(
     deploy_all: bool = False,
     refresh_timeout_seconds: int = DEFAULT_REFRESH_TIMEOUT_SECONDS,
 ) -> DeploymentReport:
-    """Deploy the Projects changed by the last commit (HEAD's first parent..HEAD), or every Project with deploy_all."""
+    """Deploy what the last commit changed (HEAD's first parent..HEAD) plus any item missing from its target
+    workspace, or every Project with deploy_all."""
     env_code = _ENV_CODES[env]
     summary = DeploymentReport()
-    resolved: dict[str, Workspace] = {}
+    resolved: dict[str, Workspace | None] = {}
+    existing: dict[tuple[str, str], set[str]] = {}
 
-    def workspace(prefix: str, area: str) -> Workspace:
+    def find_workspace(prefix: str, area: str) -> Workspace | None:
         name = _workspace_name(prefix, env_code, area)
         if name not in resolved:
             workspace_id = gateway.resolve_workspace_id(name)
-            if workspace_id is None:
-                raise LookupError(f"Workspace '{name}' was not found or is not accessible by the deployment identity")
-            resolved[name] = Workspace(name, workspace_id)
+            resolved[name] = Workspace(name, workspace_id) if workspace_id else None
         return resolved[name]
+
+    def workspace(prefix: str, area: str) -> Workspace:
+        found = find_workspace(prefix, area)
+        if found is None:
+            name = _workspace_name(prefix, env_code, area)
+            raise LookupError(f"Workspace '{name}' was not found or is not accessible by the deployment identity")
+        return found
+
+    def absent(items: tuple[Path, ...], item_type: str, target: Workspace | None) -> tuple[Path, ...]:
+        """Items not (yet) in the target workspace; none when the workspace itself does not exist."""
+        if target is None or not items:
+            return ()
+        key = (target.id, item_type)
+        if key not in existing:
+            existing[key] = gateway.item_names(target.id, item_type)
+        return tuple(item for item in items if display_name(item) not in existing[key])
+
+    def missing_items(project: Project) -> Project:
+        """The Project's items missing from their target workspaces, plus the reports of a missing model
+        (they must be rebound to the newly created model)."""
+        models = absent(project.semantic_models, SEMANTIC_MODEL, find_workspace("DS", project.area))
+        new_models = {display_name(model) for model in models}
+        reports = absent(project.reports, REPORT, find_workspace("RP", project.area))
+        rebound = tuple(r for r in project.reports if referenced_model_name(r) in new_models)
+        return _union(project, replace(project, semantic_models=models, reports=reports + rebound))
 
     def publish(outcome: ProjectOutcome, items: tuple[Path, ...], item_type: str, target: Workspace,
                 prepare: Callable[[Path, Path], None] | None = None,
@@ -153,7 +178,10 @@ def run_deployment(
                 shutil.copytree(item, staged_dir / item.name)
                 if prepare:
                     prepare(item, staged_dir / item.name)
-            gateway.publish(target.id, staged_dir, (item_type,), env)
+            try:
+                gateway.publish(target.id, staged_dir, (item_type,), env)
+            except PublishFailed as error:
+                raise RuntimeError(f"Publishing {item_type} to workspace '{target.name}' failed: {error}") from error
         published = [DeployedItem(outcome.area, outcome.project, name, item_type, target.name) for name in names]
         outcome.items.extend(published)
         return published
@@ -186,6 +214,7 @@ def run_deployment(
             if settings[project].bind_and_refresh:
                 _refresh(model, data_workspace, gateway, refresh_timeout_seconds)
             else:
+                model.id = gateway.find_semantic_model_id(data_workspace.id, model.name)
                 model.refresh = "Disabled"
         if project.reports:
             report_workspace = workspace("RP", project.area)
@@ -199,26 +228,37 @@ def run_deployment(
             for report in reports:
                 report.id = gateway.find_report_id(report_workspace.id, report.name)
 
-    projects = discover_projects(repo_root)
-    if not deploy_all:
-        changed = _changed_paths(repo_root)
-        projects = [
-            narrowed
-            for project in projects
-            if (narrowed := _only_changed_items(project, _owned_by(project, projects, changed))).semantic_models
-            or narrowed.reports
-        ]
+    selected: dict[Project, Project] = {}
 
-    # Check every Project before publishing anything, so a misconfigured Project never half-deploys;
-    # a failing Project is reported and skipped while the others carry on.
-    ready: list[tuple[Project, ProjectOutcome]] = []
-    for project in projects:
-        outcome = ProjectOutcome(
+    def select(project: Project, changed: list[PurePosixPath]) -> None:
+        """Narrow a Project to its changed items plus those missing from the target workspaces."""
+        selected[project] = _union(project, _only_changed_items(project, changed), missing_items(project))
+
+    def outcome_for(project: Project) -> ProjectOutcome:
+        return ProjectOutcome(
             project.area,
             project.name,
             data_workspace=_workspace_name("DS", env_code, project.area),
             report_workspace=_workspace_name("RP", env_code, project.area) if project.reports else None,
         )
+
+    discovered = discover_projects(repo_root)
+    projects: list[Project] = discovered
+    if not deploy_all:
+        changed = _changed_paths(repo_root)
+        projects = []
+        for project in discovered:
+            outcome = outcome_for(project)
+            if not _attempt(outcome, select, project, _owned_by(project, discovered, changed)):
+                summary.projects.append(outcome)
+            elif (narrowed := selected[project]).semantic_models or narrowed.reports:
+                projects.append(narrowed)
+
+    # Check every Project before publishing anything, so a misconfigured Project never half-deploys;
+    # a failing Project is reported and skipped while the others carry on.
+    ready: list[tuple[Project, ProjectOutcome]] = []
+    for project in projects:
+        outcome = outcome_for(project)
         summary.projects.append(outcome)
         if _attempt(outcome, check, project):
             ready.append((project, outcome))
@@ -358,6 +398,15 @@ def _owned_by(project: Project, projects: list[Project], changed: list[PurePosix
         return max(enclosing, key=lambda p: len(p.relative_dir.parts), default=None)
 
     return [path for path in changed if owner(path) is project]
+
+
+def _union(project: Project, *selections: Project) -> Project:
+    """The Project's items picked by any of the selections, in the Project's own order."""
+    return replace(
+        project,
+        semantic_models=tuple(m for m in project.semantic_models if any(m in s.semantic_models for s in selections)),
+        reports=tuple(r for r in project.reports if any(r in s.reports for s in selections)),
+    )
 
 
 def _only_changed_items(project: Project, changed: list[PurePosixPath]) -> Project:

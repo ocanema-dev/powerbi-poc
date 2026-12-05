@@ -5,9 +5,10 @@ from pathlib import Path
 import requests
 from azure.core.credentials import TokenCredential
 
-from deploy.gateway import RefreshResult
+from deploy.gateway import PublishFailed, RefreshResult
 
 FABRIC_API = "https://api.fabric.microsoft.com/v1"
+_LIST_PATHS = {"SemanticModel": "semanticModels", "Report": "reports"}
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 POWERBI_API = "https://api.powerbi.com/v1.0/myorg"
 POWERBI_SCOPE = "https://analysis.windows.net/powerbi/api/.default"
@@ -43,6 +44,10 @@ class RestFabricGateway:
     def find_report_id(self, workspace_id: str, name: str) -> str | None:
         return self._find_item_id(f"{FABRIC_API}/workspaces/{workspace_id}/reports", name)
 
+    def item_names(self, workspace_id: str, item_type: str) -> set[str]:
+        items = self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/{_LIST_PATHS[item_type]}")
+        return {str(item["displayName"]) for item in items}
+
     def _find_item_id(self, list_url: str, name: str) -> str | None:
         # An item created moments ago by fabric-cicd may take a few seconds to show up in the listing.
         for attempt in range(self._lookup_attempts):
@@ -54,16 +59,26 @@ class RestFabricGateway:
         return None
 
     def publish(self, workspace_id: str, staged_dir: Path, item_types: tuple[str, ...], environment: str) -> None:
-        from fabric_cicd import FabricWorkspace, publish_all_items
+        import fabric_cicd
+        from fabric_cicd._common._exceptions import BaseCustomError, PublishError
 
-        workspace = FabricWorkspace(
-            workspace_id=workspace_id,
-            repository_directory=str(staged_dir),
-            item_type_in_scope=list(item_types),
-            environment=environment,
-            token_credential=self._credential,
-        )
-        publish_all_items(workspace)
+        try:
+            workspace = fabric_cicd.FabricWorkspace(
+                workspace_id=workspace_id,
+                repository_directory=str(staged_dir),
+                item_type_in_scope=list(item_types),
+                environment=environment,
+                token_credential=self._credential,
+            )
+            fabric_cicd.publish_all_items(workspace)
+        except PublishError as error:
+            # Its own message only lists item names; the service's explanation is on each item's exception.
+            reasons = [f"'{name}': {cause}" for name, cause in error.errors]
+            if error.post_publish_error is not None:
+                reasons.append(f"post-publish step: {error.post_publish_error}")
+            raise PublishFailed("; ".join(reasons)) from error
+        except BaseCustomError as error:
+            raise PublishFailed(str(error)) from error
 
     def refresh_semantic_model(self, workspace_id: str, model_id: str, timeout_seconds: int) -> RefreshResult:
         refreshes = f"{POWERBI_API}/groups/{workspace_id}/datasets/{model_id}/refreshes"
