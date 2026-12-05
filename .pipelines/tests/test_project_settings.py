@@ -67,6 +67,7 @@ def test_changing_only_the_settings_file_redeploys_the_projects_models(repo):
     repo.write(f"{PROJECT_DIR}/deployment.yml", "bind_and_refresh: false\n# keep disabled until #10\n")
     repo.commit("touch settings")
     gateway = template_gateway()
+    gateway.reports[("rp-t-template-id", MODEL)] = "report-id"  # already deployed, so only the change counts
 
     summary = run_deployment("TEST", repo.root, gateway)
 
@@ -107,3 +108,11 @@ def test_a_parameter_file_that_is_not_a_mapping_fails_its_project_clearly(repo):
     summary = run_deployment("TEST", repo.root, template_gateway())
 
     assert_failed(summary, r"parameter\.yml.*must be a mapping")
+
+
+def test_the_model_id_is_reported_when_refresh_is_disabled(repo):
+    _project(repo, "bind_and_refresh: false\n")
+
+    summary = run_deployment("TEST", repo.root, template_gateway(model_id="the-model-id"))
+
+    assert [(i.item_type, i.id) for i in summary.deployed][0] == ("SemanticModel", "the-model-id")

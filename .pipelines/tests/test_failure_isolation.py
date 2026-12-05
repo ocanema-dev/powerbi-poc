@@ -133,3 +133,18 @@ def test_an_unexpected_error_keeps_its_type_in_the_project_error(repo):
 
     assert not summary.succeeded
     assert all((p.error or "").startswith("KeyError: ") for p in summary.projects)
+
+
+def test_a_rejected_publish_reports_the_service_message_and_workspace_without_a_traceback(repo, capsys):
+    gateway = _two_projects(repo)
+    gateway.publish_errors["ds-t-finance-id"] = (
+        "Failed to publish SemanticModel 'Bilancio': The caller does not have sufficient permissions"
+    )
+
+    summary = run_deployment("TEST", repo.root, gateway)
+
+    failed = assert_failed(
+        summary, r"Publishing SemanticModel to workspace 'DS-T FINANCE' failed: .*'Bilancio': The caller does not"
+    )
+    assert failed.project == "Bilancio"
+    assert "Traceback" not in capsys.readouterr().err
