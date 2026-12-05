@@ -71,6 +71,8 @@ class ProjectOutcome:
     items: list[DeployedItem] = field(default_factory=list)
     """Items published by this run, even if a later step of the Project failed."""
     error: str | None = None
+    skipped: str | None = None
+    """Why an unchanged Project with items missing from the service was not deployed (not a failure)."""
 
     @property
     def succeeded(self) -> bool:
@@ -98,7 +100,7 @@ class DeploymentReport:
         header = ("Project", "Item", "Type", "Workspace", "Id", "Refresh", "Result")
         rows: list[tuple[str, ...]] = []
         for project in self.projects:
-            result = "OK" if project.succeeded else "FAILED (see below)"
+            result = "FAILED (see below)" if not project.succeeded else "SKIPPED (see below)" if project.skipped else "OK"
             if not project.items:
                 targets = ", ".join(w for w in (project.data_workspace, project.report_workspace) if w)
                 rows.append((project.label, "-", "-", targets, "-", "-", result))
@@ -115,6 +117,9 @@ class DeploymentReport:
         failed = [project for project in self.projects if not project.succeeded]
         if failed:
             lines += ["", "Errors:", *(f"{project.label}: {project.error}" for project in failed)]
+        skipped = [project for project in self.projects if project.skipped]
+        if skipped:
+            lines += ["", "Skipped:", *(f"{project.label}: {project.skipped}" for project in skipped)]
         return "\n".join(lines)
 
 
@@ -161,8 +166,9 @@ def run_deployment(
         (they must be rebound to the newly created model)."""
         models = absent(project.semantic_models, SEMANTIC_MODEL, find_workspace("DS", project.area))
         new_models = {display_name(model) for model in models}
-        reports = absent(project.reports, REPORT, find_workspace("RP", project.area))
-        rebound = tuple(r for r in project.reports if referenced_model_name(r) in new_models)
+        report_workspace = find_workspace("RP", project.area)
+        reports = absent(project.reports, REPORT, report_workspace)
+        rebound = tuple(r for r in project.reports if report_workspace and referenced_model_name(r) in new_models)
         return _union(project, replace(project, semantic_models=models, reports=reports + rebound))
 
     def publish(outcome: ProjectOutcome, items: tuple[Path, ...], item_type: str, target: Workspace,
@@ -230,9 +236,9 @@ def run_deployment(
 
     selected: dict[Project, Project] = {}
 
-    def select(project: Project, changed: list[PurePosixPath]) -> None:
-        """Narrow a Project to its changed items plus those missing from the target workspaces."""
-        selected[project] = _union(project, _only_changed_items(project, changed), missing_items(project))
+    def select(project: Project, changed_items: Project) -> None:
+        """Add to a Project's changed items those missing from the target workspaces."""
+        selected[project] = _union(project, changed_items, missing_items(project))
 
     def outcome_for(project: Project) -> ProjectOutcome:
         return ProjectOutcome(
@@ -244,15 +250,22 @@ def run_deployment(
 
     discovered = discover_projects(repo_root)
     projects: list[Project] = discovered
+    # Projects selected only because items are missing from the service: one that cannot be prepared for this
+    # environment (e.g. placeholders, broken metadata) is skipped with a warning instead of failing every run.
+    catch_up: set[Project] = set()
     if not deploy_all:
         changed = _changed_paths(repo_root)
         projects = []
         for project in discovered:
+            changed_items = _only_changed_items(project, _owned_by(project, discovered, changed))
+            unchanged = not (changed_items.semantic_models or changed_items.reports)
             outcome = outcome_for(project)
-            if not _attempt(outcome, select, project, _owned_by(project, discovered, changed)):
-                summary.projects.append(outcome)
+            if not _attempt(outcome, select, project, changed_items):
+                summary.projects.append(_as_skipped(outcome) if unchanged else outcome)
             elif (narrowed := selected[project]).semantic_models or narrowed.reports:
                 projects.append(narrowed)
+                if unchanged:
+                    catch_up.add(narrowed)
 
     # Check every Project before publishing anything, so a misconfigured Project never half-deploys;
     # a failing Project is reported and skipped while the others carry on.
@@ -262,6 +275,8 @@ def run_deployment(
         summary.projects.append(outcome)
         if _attempt(outcome, check, project):
             ready.append((project, outcome))
+        elif project in catch_up:
+            _as_skipped(outcome)
 
     for project, outcome in ready:
         _attempt(outcome, deploy, project, outcome)
@@ -281,6 +296,13 @@ def _attempt(outcome: ProjectOutcome, step: Callable[..., None], *args: Any) -> 
             traceback.print_exc(file=sys.stderr)
             outcome.error = f"{type(error).__name__}: {error}"
         return False
+
+
+def _as_skipped(outcome: ProjectOutcome) -> ProjectOutcome:
+    """Turn the failure of an unchanged Project's catch-up deployment into a skip."""
+    outcome.skipped = f"unchanged, but its items missing from the service could not be deployed: {outcome.error}"
+    outcome.error = None
+    return outcome
 
 
 def _workspace_name(prefix: str, env_code: str, area: str) -> str:

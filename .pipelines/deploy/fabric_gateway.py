@@ -6,12 +6,13 @@ import requests
 from azure.core.credentials import TokenCredential
 
 from deploy.gateway import PublishFailed, RefreshResult
+from deploy.projects import REPORT, SEMANTIC_MODEL
 
 FABRIC_API = "https://api.fabric.microsoft.com/v1"
-_LIST_PATHS = {"SemanticModel": "semanticModels", "Report": "reports"}
 FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
 POWERBI_API = "https://api.powerbi.com/v1.0/myorg"
 POWERBI_SCOPE = "https://analysis.windows.net/powerbi/api/.default"
+_LIST_PATHS = {SEMANTIC_MODEL: "semanticModels", REPORT: "reports"}
 
 
 def _find_refresh(history: list[dict], request_id: str | None, requested_at: datetime) -> dict | None:
@@ -39,14 +40,23 @@ class RestFabricGateway:
         return None
 
     def find_semantic_model_id(self, workspace_id: str, name: str) -> str | None:
-        return self._find_item_id(f"{FABRIC_API}/workspaces/{workspace_id}/semanticModels", name)
+        return self._find_item_id(self._list_url(workspace_id, SEMANTIC_MODEL), name)
 
     def find_report_id(self, workspace_id: str, name: str) -> str | None:
-        return self._find_item_id(f"{FABRIC_API}/workspaces/{workspace_id}/reports", name)
+        return self._find_item_id(self._list_url(workspace_id, REPORT), name)
 
     def item_names(self, workspace_id: str, item_type: str) -> set[str]:
-        items = self._get_paged(f"{FABRIC_API}/workspaces/{workspace_id}/{_LIST_PATHS[item_type]}")
+        try:
+            items = self._get_paged(self._list_url(workspace_id, item_type))
+        except requests.HTTPError as error:
+            response = error.response
+            detail = f"HTTP {response.status_code}: {response.text}" if response is not None else str(error)
+            raise RuntimeError(f"Listing {item_type} items of workspace '{workspace_id}' failed: {detail}") from error
         return {str(item["displayName"]) for item in items}
+
+    @staticmethod
+    def _list_url(workspace_id: str, item_type: str) -> str:
+        return f"{FABRIC_API}/workspaces/{workspace_id}/{_LIST_PATHS[item_type]}"
 
     def _find_item_id(self, list_url: str, name: str) -> str | None:
         # An item created moments ago by fabric-cicd may take a few seconds to show up in the listing.

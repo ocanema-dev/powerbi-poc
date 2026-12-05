@@ -5,6 +5,7 @@ from pathlib import Path
 
 from deploy import DeploymentReport, ProjectOutcome
 from deploy.gateway import PublishFailed, RefreshResult
+from deploy.projects import REPORT
 
 
 @dataclass
@@ -39,6 +40,8 @@ class FakeFabricGateway:
     unlisted_models: set[str] = field(default_factory=set)
     """Display names the service never lists, e.g. to simulate a model missing from the data workspace."""
     publishes: list[PublishCall] = field(default_factory=list)
+    listing_errors: dict[str, str] = field(default_factory=dict)
+    """Message of the RuntimeError raised when listing the items of a workspace id."""
     publish_errors: dict[str, str] = field(default_factory=dict)
     """Message of the PublishFailed raised by every publish to a workspace id (nothing is published there)."""
     refresh_results: dict[str, RefreshResult] = field(default_factory=dict)
@@ -54,7 +57,9 @@ class FakeFabricGateway:
         return self.reports.get((workspace_id, name))
 
     def item_names(self, workspace_id: str, item_type: str) -> set[str]:
-        if item_type == "Report":
+        if workspace_id in self.listing_errors:
+            raise RuntimeError(self.listing_errors[workspace_id])
+        if item_type == REPORT:
             return {name for ws, name in self.reports if ws == workspace_id}
         return {name for ws, name in self.semantic_models if ws == workspace_id and name not in self.unlisted_models}
 

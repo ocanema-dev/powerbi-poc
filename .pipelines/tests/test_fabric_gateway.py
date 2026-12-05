@@ -2,6 +2,7 @@ import logging
 
 import fabric_cicd
 import pytest
+import requests
 from fabric_cicd._common._exceptions import InputError, PublishError
 
 from deploy.fabric_gateway import RestFabricGateway
@@ -45,3 +46,23 @@ def test_other_fabric_cicd_errors_are_translated_with_their_message(monkeypatch,
     failure = _publish_raising(monkeypatch, tmp_path, InputError("bad parameter file", logging.getLogger("test")))
 
     assert str(failure) == "bad parameter file"
+
+
+def test_a_failed_item_listing_is_reported_with_the_service_status_and_message(monkeypatch):
+    response = requests.Response()
+    response.status_code = 403
+    response._content = b'{"message": "forbidden"}'
+
+    def failing_get(*args, **kwargs):
+        return response
+
+    monkeypatch.setattr(requests, "get", failing_get)
+    gateway = RestFabricGateway(_TokenCredential())  # type: ignore[arg-type]
+
+    with pytest.raises(RuntimeError, match=r"Listing SemanticModel items of workspace 'ws-id' failed: HTTP 403: .*forbidden"):
+        gateway.item_names("ws-id", "SemanticModel")
+
+
+class _TokenCredential:
+    def get_token(self, *scopes, **kwargs):
+        return type("Token", (), {"token": "t"})()

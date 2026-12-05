@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-from deploy.ado import log_error
+from deploy.ado import log_error, log_warning
 from deploy.orchestrator import DEFAULT_REFRESH_TIMEOUT_SECONDS, ENVIRONMENTS, run_deployment
 
 
@@ -45,6 +45,8 @@ def main(argv: list[str] | None = None) -> int:
     for project in report.projects:
         if not project.succeeded:
             log_error(f"{project.label}: {project.error}")
+        elif project.skipped:
+            log_warning(f"{project.label}: {project.skipped}")
     print("\nDeployment summary\n")
     print(report.to_table())
     return 0 if report.succeeded else 1
