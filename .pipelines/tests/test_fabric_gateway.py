@@ -63,6 +63,16 @@ def test_a_failed_item_listing_is_reported_with_the_service_status_and_message(m
         gateway.item_names("ws-id", "SemanticModel")
 
 
+def test_workspaces_are_resolved_regardless_of_the_casing_of_their_name(monkeypatch):
+    response = requests.Response()
+    response.status_code = 200
+    response._content = b'{"value": [{"displayName": "DS-T Template", "id": "ds-t-template-id"}]}'
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: response)
+    gateway = RestFabricGateway(_TokenCredential())  # type: ignore[arg-type]
+
+    assert gateway.resolve_workspace_id("DS-T TEMPLATE") == "ds-t-template-id"
+
+
 class _TokenCredential:
     def get_token(self, *scopes, **kwargs):
         return type("Token", (), {"token": "t"})()

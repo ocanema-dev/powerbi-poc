@@ -34,8 +34,9 @@ class RestFabricGateway:
         self._refresh_poll_seconds = 30
 
     def resolve_workspace_id(self, name: str) -> str | None:
+        # Fabric workspace names are unique case-insensitively, so their casing may change freely in the service
         for workspace in self._get_paged(f"{FABRIC_API}/workspaces"):
-            if workspace["displayName"] == name:
+            if workspace["displayName"].casefold() == name.casefold():
                 return str(workspace["id"])
         return None
 
